@@ -768,7 +768,18 @@ window.GA_ADM={live:true,
 })();
 </script>
 
-<style id="gl-css">.gl-b{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:9px;font:700 11.5px/1.5 var(--cond,system-ui);background:rgba(128,128,128,.18)}.gl-b:empty{display:none}
+<style id="gl-css">.lv-list{display:grid;gap:9px;margin:0 10px}
+.lv-m{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 12px;border-radius:16px;background:linear-gradient(180deg,#141417,#0A0A0C);border:1px solid #2E2611;color:#fff}
+.lv-n{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,#F0CF73,#C9972F);color:#14110A;font-weight:900;font-size:13px}
+.lv-t{min-width:0;display:grid;gap:4px}.lv-t div{font-weight:700;font-size:14.5px;line-height:1.2;color:#fff;overflow-wrap:anywhere}.lv-t small{color:#A99B78;font-size:11px;margin-top:2px}
+.lv-r{display:flex;align-items:center;gap:10px}.lv-sc{display:grid;justify-items:center;gap:5px;min-width:62px}
+.lv-sc b{font-weight:800;font-size:21px;line-height:1;letter-spacing:.5px;font-variant-numeric:tabular-nums;color:#fff;white-space:nowrap}
+.lv-sc em{font-style:normal;font-weight:700;font-size:10.5px;line-height:1.5;padding:1px 9px;border-radius:9px;background:rgba(255,255,255,.09);color:#C9BC98;white-space:nowrap}
+.lv-sc em.live{background:#C62828;color:#fff;animation:glp 1.6s ease-in-out infinite}.lv-sc em.fin{background:#1B5E20;color:#fff}.lv-sc em.off{background:#6D4C41;color:#fff}
+.lv-res{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:900;font-size:14px;background:linear-gradient(180deg,#F0CF73,#C9972F);color:#14110A}
+.lv-res.pv{background:transparent;border:1.5px dashed #C9972F;color:#F0CF73;opacity:.8}.lv-res.no{background:transparent;border:1.5px dashed #3A3320}
+.gl-st{margin:0 14px 8px;font-size:11px;color:#A99B78}
+.gl-b{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:9px;font:700 11.5px/1.5 var(--cond,system-ui);background:rgba(128,128,128,.18)}.gl-b:empty{display:none}
 .gl-b.live{background:#C62828;color:#fff;animation:glp 1.6s ease-in-out infinite}.gl-b.fin{background:#1B5E20;color:#fff}.gl-b.off{background:#6D4C41;color:#fff}
 @keyframes glp{50%{opacity:.72}}@media (prefers-reduced-motion:reduce){.gl-b.live{animation:none}}
 .gl-bd{padding:12px;margin:0 10px 10px}.gl-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}.gl-top small{opacity:.75}
@@ -7972,6 +7983,13 @@ function glState(f){ if(!f) return null; const st=f.d, sc=(f.es!=null&&f.ds!=nul
   if(st==="PST") return {k:"off",txt:"Ertelendi"}; if(GL_NO.includes(st)||st==="SUSP"||st==="INT") return {k:"off",txt:st==="SUSP"||st==="INT"?"Durdu":"İptal"};
   if(GL_WAIT.includes(st)) return {k:"wait",txt:"Bekliyor"}; return null }
 const glBadge=(t,i)=>{ const S=glState(glFind(t)); return `<span class="gl-b${S?" "+S.k:""}" data-gl="${i}">${S&&S.k!=="wait"?esc(S.txt):""}</span>` };
+let glErr="";
+function glStat(){ if(GA_LIVE){ let h=""; try{ h=new Date(GA_LIVE.guncelleme).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}) }catch(e){} return "Canlı skor: "+(h?h+" güncellemesi · ":"")+GA_LIVE.maclar.length.toLocaleString("tr-TR")+" maç"+(glErr?" · yenileme hatası ("+glErr+")":"") } return glErr?"Canlı skor dosyası okunamadı ("+glErr+")":"Canlı skor yükleniyor…" }
+function glSt(){ const e=document.getElementById("gl-st"); if(e) e.textContent=glStat() }
+function glRowR(t,i){ const S=glState(glFind(t)); let lab="",sc="–",k="",rs=totoRes(t)||null,pv=false;
+  if(S){ const p=S.txt.split(" | "); if(p.length===2){ lab=p[0]; sc=p[1].replace("-"," - ") } else lab=S.txt; k=S.k; if(S.k==="wait") sc="–"; if(!rs){ if(S.fin) rs=S.res; else if(S.prov){ rs=S.prov; pv=true } } }
+  else { const m=totoMatch(t); if(m&&m.o&&t.link!=="check"){ sc=m.o.h+" - "+m.o.a; lab="MS"; k="fin" } }
+  return `<div class="lv-sc"><b>${esc(sc)}</b>${lab?`<em class="${k}">${esc(lab)}</em>`:""}</div><span class="lv-res${rs?(pv?" pv":""):" no"}">${rs?esc(rs):""}</span>` }
 // Kolon listeleri: şu an üretilen sistem + bu haftanın kayıtlı garantili sistemleri
 function glLists(W,key){ const out=[];
   if(ttGarRes&&key&&ttGarRes.key===key){ const FA=ttAktif(); out.push({ad:"Şu an ürettiğin "+(ttGarRes.yz?"yüzdesel sistem":ttGarRes.g+" garantili sistem")+(FA.on?" (filtreli)":""),kol:FA.kol}) }
@@ -7992,11 +8010,12 @@ function glBoardInner(W,key){ const lists=glLists(W,key); if(!lists.length) retu
 function glBoardHTML(W,S){ if(!W||W.maclar.length!==15) return ""; const key=totoCur+"|"+ttPlan+"|"+S.map(s=>s.join("")).join(","); glCtx={id:totoCur,key};
   return `<div class="gl-bd card" id="gl-board">${glBoardInner(W,key)}</div>` }
 // Ekranı yeniden çizmeden yerinde güncelle (yazdığın filtre/kutular bozulmasın)
-function glRefresh(){ const W=glCtx&&TOTO.weeks[glCtx.id]; if(!W||$("p-toto").hidden) return;
+function glRefresh(){ glSt(); const W=glCtx&&TOTO.weeks[glCtx.id]; if(!W||$("p-toto").hidden) return;
+  document.querySelectorAll("[data-glr]").forEach(e=>{ const t=W.maclar[+e.dataset.glr]; if(t) e.innerHTML=glRowR(t,+e.dataset.glr) });
   document.querySelectorAll("[data-gl]").forEach(e=>{ const t=W.maclar[+e.dataset.gl]; if(!t) return; const S=glState(glFind(t)); e.className="gl-b"+(S?" "+S.k:""); e.textContent=S&&S.k!=="wait"?S.txt:"" });
   const b=$("gl-board"); if(b&&glCtx.id===totoCur) b.innerHTML=glBoardInner(W,glCtx.key) }
 async function glFetch(force){ if(glBusy||(!force&&Date.now()-glLast<20000)) return; glBusy=true; glLast=Date.now();
-  try{ const r=await fetch("./canli-skorlar.json?t="+Date.now(),{cache:"no-store"}); if(!r.ok) return; const F=await r.json(); if(!F||F.version!==1||!Array.isArray(F.maclar)) return; GA_LIVE=F; glRefresh() }catch(e){} finally{ glBusy=false } }
+  try{ const r=await fetch("./canli-skorlar.json?t="+Date.now(),{cache:"no-store"}); if(!r.ok){ glErr="HTTP "+r.status; glSt(); return } const F=await r.json(); if(!F||F.version!==1||!Array.isArray(F.maclar)){ glErr="dosya biçimi"; glSt(); return } glErr=""; GA_LIVE=F; glRefresh() }catch(e){ glErr=String(e&&e.message||"ağ").slice(0,40); glSt() } finally{ glBusy=false } }
 setInterval(()=>{ if(document.visibilityState==="visible"&&$("p-toto")&&!$("p-toto").hidden) glFetch(true) },60000);
 // --- ekran ---
 let ttSysLoaded=false;
@@ -8510,8 +8529,8 @@ function ttHaftaHTML(W,ids){
     try{
     const dsw=W.maclar.map(t=>{ const m=totoMatch(t); return t.tarih||(m&&m.tarih) }).filter(Boolean).sort(), pa=W.bas||dsw[0], pb=dsw.length?dsw[dsw.length-1]:(W.bit||W.bas);
     return `<div class="pg-hd"><div><small>SPOR TOTO · GÜÇLÜ ANALİZ</small><b>${ttDMY(pa)}${pb&&pb!==pa?" - "+ttDMY(pb):""} Programı</b></div><div class="pg-cl"><small>Durum</small><b>Maçlar başladı</b></div></div>
-      <div class="nt-info">${NT_IC.info}<span>Bu haftanın kupon dönemi ${ks} itibarıyla sona erdi. Canlı skor takibi açık; kutu işaretleme ve kolon üretme kapalı. Yeni program yayınlandığında bu sayfada yerini alır.</span></div>`+glBoardHTML(W,S0)+`<div class="pg-list">${W.maclar.map((t,i)=>{ const m=totoMatch(t), d=t.tarih||(m&&m.tarih), sa=t.saat||(m&&m.saat)||"", r=totoRes(t);
-      return `<article class="pg-m"><span class="pg-n">${t.no||i+1}</span><div class="pg-i"><span class="nt-tm pg-tm"><b>${esc(ttTitle(t.ev))}</b><i>-</i><b>${esc(ttTitle(t.dep))}</b>${r?`<em class="rs">${r}</em>`:""}</span><small>${d?`${ttDMY(d)} ${esc(sa)}`:"–"}${glBadge(t,i)}</small></div></article>` }).join("")}</div>
+      <div class="nt-info">${NT_IC.info}<span>Bu haftanın kupon dönemi ${ks} itibarıyla sona erdi. Canlı skor takibi açık; kutu işaretleme ve kolon üretme kapalı. Yeni program yayınlandığında bu sayfada yerini alır.</span></div>`+`<div class="gl-st" id="gl-st">${esc(glStat())}</div>`+glBoardHTML(W,S0)+`<div class="lv-list">${W.maclar.map((t,i)=>{ const m=totoMatch(t), d=t.tarih||(m&&m.tarih), sa=t.saat||(m&&m.saat)||"";
+      return `<article class="lv-m"><span class="lv-n">${t.no||i+1}</span><div class="lv-t"><div>${esc(ttTitle(t.ev))}</div><div>${esc(ttTitle(t.dep))}</div><small>${d?`${ttDMY(d)} ${esc(sa)}`:"–"}</small></div><div class="lv-r" data-glr="${i}">${glRowR(t,i)}</div></article>` }).join("")}</div>
       <div class="tt-cl-b" style="margin-top:10px"><button type="button" data-tt="sonuc">Sonuçlar</button><button type="button" data-tt="kuponlar" data-ttkreset="1">Kuponlarım</button></div>`;
     }catch(e){ try{ errLog&&errLog("kapali-hafta: "+e.message) }catch(x){} }
     return `<div class="tt-cl"><small>SPOR TOTO · ${W.hafta?W.hafta+". HAFTA":esc(W.name)}</small><h2>Maçlar başladı</h2><p>Bu haftanın kupon dönemi ${ks} itibarıyla sona erdi. Kuponlarının durumunu ve maç sonuçlarını buradan takip edebilirsin.</p><div class="tt-cl-b"><button type="button" data-tt="sonuc">Sonuçlar</button><button type="button" data-tt="kuponlar" data-ttkreset="1">Kuponlarım</button></div></div>`; }
