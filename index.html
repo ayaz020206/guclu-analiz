@@ -7991,11 +7991,14 @@ const glOut=(a,b)=>a==null||b==null?null:a>b?"1":a<b?"2":"X";
 // Spor Toto maçını dosyadaki maçla eşle (iki takım da benzer, tarih ±1 gün)
 const glTsOf=(tarih,saat)=>{ if(!tarih) return 0; const hm=/^\d{1,2}:\d{2}/.test(saat||"")?String(saat).slice(0,5).padStart(5,"0"):""; if(!hm) return 0; const t=Date.parse(tarih+"T"+hm+":00+03:00"); return isNaN(t)?0:t/1000 };
 // Bülten/Toto maçını canlı listedeki maçla eşler. Saat varsa saat yakınlığı da kullanılır: bir takım adı tam, diğeri zayıf eşleşse bile (sponsorlu/kısaltmalı ad) aynı saatteki maç kabul edilir.
+const glSimC=new Map(), glDayC=new Map();
+function glSim(a,b){ const k=a+"\u0001"+b; let v=glSimC.get(k); if(v===undefined){ if(glSimC.size>60000) glSimC.clear(); v=simT(a,b); glSimC.set(k,v) } return v }
+function glDay(ts){ let v=glDayC.get(ts); if(v===undefined){ v=new Date(ts*1000).toLocaleDateString("sv-SE",{timeZone:"Europe/Istanbul"}); glDayC.set(ts,v) } return v }
 function glFindX2(ev,dep,tarih,saat){ const L=GA_LIVE&&GA_LIVE.maclar; if(!L||!L.length) return null; const k=ev+"|"+dep+"|"+(tarih||"")+"|"+(saat||"")+"|"+GA_LIVE.v; if(glMemo.has(k)) return glMemo.get(k);
   const bt=glTsOf(tarih,saat); let best=null, bs=-9;
   for(const f of L){ let tm=null; if(bt&&f.ts){ tm=Math.abs(f.ts-bt)/60; if(tm>200) continue }
-    else if(tarih&&f.ts){ const fd=new Date(f.ts*1000).toLocaleDateString("sv-SE",{timeZone:"Europe/Istanbul"}); if(Math.abs(dayDiff(fd,tarih))>1) continue }
-    const a=simT(ev,f.ev), b=simT(dep,f.dep); let ok=a>=0.6&&b>=0.6;
+    else if(tarih&&f.ts){ const fd=glDay(f.ts); if(Math.abs(dayDiff(fd,tarih))>1) continue }
+    const a=glSim(ev,f.ev), b=glSim(dep,f.dep); let ok=a>=0.6&&b>=0.6;
     if(!ok&&tm!=null&&tm<=25) ok=(a>=0.85&&b>=0.25)||(b>=0.85&&a>=0.25)||(a+b>=1.1&&Math.min(a,b)>=0.4);
     if(!ok) continue; const sc=a+b-(tm!=null?tm/1000:0); if(sc>bs){ bs=sc; best={f,a,b,tm} } }
   glMemo.size>4000&&glMemo.clear(); glMemo.set(k,best); return best }
@@ -8043,13 +8046,13 @@ function glBoardHTML(W,S){ if(!W||W.maclar.length!==15) return ""; const key=tot
 // Ekranı yeniden çizmeden yerinde güncelle (yazdığın filtre/kutular bozulmasın)
 let glAutoBusy=false, glAutoLast=0, glAutoN=0;
 function glFinRes(f){ if(!f||!GL_FIN.includes(f.d)) return null; const aet=f.d==="AET"||f.d==="PEN"; if(aet&&f.e90==null) return null; const h=aet?f.e90:f.es, a=aet?f.d90:f.ds; return h==null||a==null?null:h+"-"+a }
-async function glAuto(){ if(glAutoBusy||!db||!GA_LIVE||!gaAdmin()||Date.now()-glAutoLast<40000) return; glAutoLast=Date.now(); glAutoBusy=true;
+async function glAuto(){ if(glAutoBusy||!db||!GA_LIVE||!gaAdmin()||Date.now()-glAutoLast<300000) return; glAutoLast=Date.now(); glAutoBusy=true;
   try{ const now=Date.now()/1000, byP={}; let n=0, tn=0; const strong=r=>r&&(r.tm!=null||(r.a>=0.85&&r.b>=0.85));
-    for(const m of matches||[]){ if(m.ms||m.ert||!m.tarih) continue; const bt=glTsOf(m.tarih,m.saat); if(bt&&bt>now) continue; if(!bt&&m.tarih>isoD(new Date())) continue;
+    for(const m of matches||[]){ if(m.ms||m.ert||!m.tarih||m.tarih<isoD(new Date(Date.now()-172800000))) continue; const bt=glTsOf(m.tarih,m.saat); if(bt&&bt>now) continue; if(!bt&&m.tarih>isoD(new Date())) continue;
       const r=glFindX2(m.ev,m.dep,m.tarih,m.saat); if(!strong(r)) continue; const sc=glFinRes(r.f); if(!sc) continue;
       const cur=byP[m.pid]||(byP[m.pid]=Object.assign({},(results[m.pid]&&results[m.pid].r)||{})); cur[m.id]=stampR(cur[m.id],keepIy(cur[m.id],{iy:r.f.iy||"",ms:sc}),"canlı skor"); n++ }
     for(const [pid,cur] of Object.entries(byP)){ await db.doc("results/"+pid).set({r:cur}); results[pid]={r:cur} }
-    for(const W of Object.values(TOTO.weeks||{})) for(const t of W.maclar||[]){ if(t.res||totoRes(t)) continue; const r=glFindX2(t.ev,t.dep,t.tarih,t.saat||(totoMatch(t)||{}).saat); if(!strong(r)) continue; const sc=glFinRes(r.f); if(!sc) continue; const q=sc.split("-"); t.res=glOut(+q[0],+q[1]); t.resSrc="canlı skor"; delete t.resChk; tn++ }
+    for(const W of Object.values(TOTO.weeks||{})) for(const t of W.maclar||[]){ if(t.res||totoRes(t)||!t.tarih||t.tarih<isoD(new Date(Date.now()-172800000))||t.tarih>isoD(new Date())) continue; const r=glFindX2(t.ev,t.dep,t.tarih,t.saat||(totoMatch(t)||{}).saat); if(!strong(r)) continue; const sc=glFinRes(r.f); if(!sc) continue; const q=sc.split("-"); t.res=glOut(+q[0],+q[1]); t.resSrc="canlı skor"; delete t.resChk; tn++ }
     if(tn) await saveToto(false);
     if(n||tn){ glAutoN+=n+tn; if(n) rebuild(); glSt(); try{ clRefresh() }catch(e){} } }catch(e){} finally{ glAutoBusy=false } }
 function glRefresh(){ glSt(); try{ clRefresh() }catch(e){} try{ glAuto() }catch(e){} const W=glCtx&&TOTO.weeks[glCtx.id]; if(!W||$("p-toto").hidden) return;
@@ -8071,7 +8074,7 @@ function espnNorm(ev,at,lg){ try{ const c=ev.competitions&&ev.competitions[0]; i
 const glFin=d=>d==="FT"||d==="AET"||d==="PEN";
 function glMerge(){ const F=GA_FILE; if(!F&&!GA_ESPN.length){ GA_LIVE=null; return }
   const base=F?F.maclar.map(x=>x):[], hit=new Set();
-  for(const e of GA_ESPN){ let j=-1, bs=0; for(let i=0;i<base.length;i++){ const b=base[i]; if(b.src==="espn") continue; const x=simT(e.ev,b.ev), y=simT(e.dep,b.dep); if(x>=0.6&&y>=0.6&&x+y>bs){ bs=x+y; j=i } }
+  for(const e of GA_ESPN){ let j=-1, bs=0; for(let i=0;i<base.length;i++){ const b=base[i]; if(b.src==="espn"||(e.ts&&b.ts&&Math.abs(e.ts-b.ts)>12000)) continue; const x=glSim(e.ev,b.ev); if(x<0.6) continue; const y=glSim(e.dep,b.dep); if(x>=0.6&&y>=0.6&&x+y>bs){ bs=x+y; j=i } }
     if(j<0){ base.push(e); continue }
     const b=base[j]; if(glFin(b.d)&&!glFin(e.d)) continue; // dosyada bitmiş maçı ESPN'in eski verisi bozmasın
     if(e.d==="NS"&&b.d!=="NS") continue;
@@ -8080,9 +8083,18 @@ function glMerge(){ const F=GA_FILE; if(!F&&!GA_ESPN.length){ GA_LIVE=null; retu
 async function espnFetch(force){ if(espnBusy||(!force&&Date.now()-espnLast<20000)) return; espnBusy=true; espnLast=Date.now();
   try{ if(!espnInit){ espnInit=true; try{ const r=await fetch("./espn-proxy.txt?t="+Date.now(),{cache:"no-store"}); if(r.ok){ const t=(await r.text()).trim().replace(/\/+$/,""); if(/^https:\/\/[^\s]+$/.test(t)) espnBase=t } }catch(e){} }
     if(!espnBase){ espnErr="kapalı"; glSt(); return }
-    const at=Date.now(), R=await Promise.allSettled(ESPN_LG.map(l=>fetch(espnBase+"/?l="+encodeURIComponent(l),{cache:"no-store"}).then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.json() })));
-    const L=[]; let ok=0, err=""; R.forEach((x,xi)=>{ if(x.status==="fulfilled"&&x.value&&Array.isArray(x.value.events)){ ok++; x.value.events.forEach(ev=>{ const m=espnNorm(ev,at,ESPN_LG[xi]); if(m) L.push(m) }) } else if(!err&&x.reason) err=String(x.reason.message||x.reason).slice(0,30) });
-    espnOK=ok; espnErr=ok?"":(err||"erişilemedi"); if(ok){ GA_ESPN=L; glMerge(); glRefresh() } else glSt() }catch(e){ espnErr=String(e&&e.message||"ağ").slice(0,30); glSt() } finally{ espnBusy=false } }
+    const at=Date.now(), due=ESPN_LG.filter(l=>{ const c=espnC.get(l); return !c||at-c.t>=(espnHot(c,at)?25000:600000) });
+    let err="";
+    for(let i=0;i<due.length;i+=6){ const part=due.slice(i,i+6), R=await Promise.allSettled(part.map(l=>fetch(espnBase+"/?l="+encodeURIComponent(l),{cache:"no-store"}).then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.json() })));
+      R.forEach((x,xi)=>{ const l=part[xi], old=espnC.get(l);
+        if(x.status==="fulfilled"&&x.value&&Array.isArray(x.value.events)){ const M=[]; x.value.events.forEach(ev=>{ const m=espnNorm(ev,at,l); if(m&&(!m.ts||Math.abs(at/1000-m.ts)<129600)) M.push(m) }); espnC.set(l,{t:at,ok:1,m:M}) }
+        else { if(!err&&x.reason) err=String(x.reason.message||x.reason).slice(0,30); espnC.set(l,{t:at,ok:0,m:old?old.m:[]}) } });
+      await new Promise(r=>setTimeout(r,60)) }
+    const L=[]; let ok=0; ESPN_LG.forEach(l=>{ const c=espnC.get(l); if(c){ ok+=c.ok; L.push(...c.m) } });
+    espnOK=ok; espnErr=ok?"":(err||"erişilemedi"); const sig=L.map(m=>[m.id,m.d,m.es,m.ds,m.dk].join()).join(";");
+    if(ok&&sig!==espnSig){ espnSig=sig; GA_ESPN=L; glMerge(); glRefresh(); espnShown=Date.now() } else if(ok&&Date.now()-espnShown>60000){ espnShown=Date.now(); glRefresh() } else glSt() }catch(e){ espnErr=String(e&&e.message||"ağ").slice(0,30); glSt() } finally{ espnBusy=false } }
+const espnC=new Map(); let espnSig="", espnShown=0;
+function espnHot(c,now){ return c.m.some(m=>{ const left=(m.ts||0)-now/1000; return GL_RUN.includes(m.d)||m.d==="HT"||(m.d==="NS"&&left<900&&left>-10800) }) }
 const glOn=()=>($("p-toto")&&!$("p-toto").hidden)||($("p-canli")&&!$("p-canli").hidden);
 setInterval(()=>{ if(document.visibilityState==="visible"&&glOn()) glFetch(true) },60000);
 setInterval(()=>{ if(document.visibilityState==="visible"&&glOn()) espnFetch(true) },30000);
@@ -10492,7 +10504,7 @@ function renderAyarlar(){
      link(SI.doc,"Sorumlu Oyun","",'data-legal="sorumlu"')+
      link(SI.doc,"Sorumluluk Reddi","",'data-legal="sorumluluk"'))}
    <div class="grpt">HAKKINDA</div>
-   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v230 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
+   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v231 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
    <div class="ay-end">GÜÇLÜ ANALİZ · 1 · X · 2</div>`;
   const O=$("ay-out");
   O.querySelectorAll("[data-sw]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.sw, on=b.getAttribute("aria-checked")!=="true"; b.setAttribute("aria-checked",on);
