@@ -134,7 +134,7 @@ body[data-sec="toto"] .nt-det>summary{color:#E7B14A!important;font-weight:700}
 .tp-ar{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;background:#0E1733;border:1px solid #1F2B52;border-radius:12px;padding:9px 11px}.tp-ar p{margin:3px 0 0;color:#D6DEF5;font-size:13px;overflow-wrap:anywhere}.tp-ar i{color:#E7B14A;font-style:normal;font-size:12px}
 .tp-ab{display:flex;gap:6px;flex-wrap:wrap}.tp-ab button{background:#18224A;border:1px solid #2F3F73;color:#fff;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer}
 .tp-why{display:grid;gap:8px}
-</style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0F1A2B"><meta name="mobile-web-app-capable" content="yes"><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+</style><style id="rc-css">.rc{display:inline-block;min-width:9px;height:13px;padding:0 2px;margin-left:6px;background:#E5263B;border-radius:2px;color:#fff;font:800 9px/13px system-ui,sans-serif;text-align:center;font-style:normal;vertical-align:-1px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}.cl-tt.bl{opacity:.7}.cl-late{color:#E0A64A!important}</style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0F1A2B"><meta name="mobile-web-app-capable" content="yes"><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style id="ga-css" media="not all">
@@ -4760,7 +4760,7 @@ async function fileBytes(f){
 }
 // ================= MACKOLİK PDF OKUYUCU + AKILLI EŞLEŞTİRME =================
 function mkFold(s){return String(s||"").toLocaleUpperCase("tr").replace(/İ/g,"I").replace(/Ş/g,"S").replace(/Ğ/g,"G").replace(/Ü/g,"U").replace(/Ö/g,"O").replace(/Ç/g,"C").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\((K|W)\)?/g," KADIN ").replace(/[^A-Z0-9]+/g," ").trim()}
-const MK_STOP=new Set(["FC","SC","CF","AFC","FK","SK","CD","CA","AC","AS","CS","CSC","CSM","SV","VV","UD","RC","KV","RKSV","RKAV","ZSV","EVV","ACV","HHC","GVVV","US","USM","JS","MC","IK","IF","BK","NK","CLUB","DE","DEL","LA","EL","THE","AL","UNITED","UTD","CITY","TOWN","SPORT","SPORTS","SPORTING","ATHLETIC","ATHLETICO","FOOTBALL","ROVERS","KADIN","K","W","B","II","U","SAINT","ST"]);
+const MK_STOP=new Set(["FC","SC","CF","AFC","FK","SK","CD","CA","AC","AS","CS","CSC","CSM","SV","VV","UD","RC","KV","RKSV","RKAV","ZSV","EVV","ACV","HHC","GVVV","US","USM","JS","MC","IK","IF","BK","NK","CLUB","DE","DEL","LA","EL","THE","AL","UNITED","UTD","CITY","TOWN","SPORT","SPORTS","SPORTING","ATHLETIC","ATHLETICO","FOOTBALL","ROVERS","KADIN","K","W","B","II","U","SAINT","ST","RAMS","CORENDON","CAYKUR","ISTANBUL","IST","MEDICANA","TUMOSAN","ATAKAS","YUKATEL","MONDIHOME","NET","GLOBAL","BITEXEN","PAPARA","TRENDYOL","ZIRAAT","IBFK"]);
 function mkToks(name){return mkFold(name).split(" ").filter(Boolean)}
 function lev(a,b){const m=a.length,n=b.length; if(!m) return n; if(!n) return m; let p=Array(n+1).fill(0).map((_,j)=>j); for(let i=1;i<=m;i++){let c=[i]; for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c} return p[n]}
 function tokSim(a,b){
@@ -4805,7 +4805,8 @@ function teamSim(x,y){
 }
 // Öğrenilen takım adı eşleri (Mackolik adı → bülten adı). Kullanıcı bir eşleşmeyi onaylayıp kaydettiğinde otomatik eklenir.
 let ALIAS=new Map(), aliasDirty={};
-function aliasSim(mk,bt){ const a=mkFold(mk), b=mkFold(bt); if(!a||!b) return 0; if(a===b) return 1; const s=ALIAS.get(a); return s&&s.has(b)?1:0 }
+const CLUB_GRP=new Map(); [["ISTANBUL BASAKSEHIR","RAMS BASAKSEHIR","BASAKSEHIR","BASAKSEHIR FK","MEDIPOL BASAKSEHIR","I BASAKSEHIR","IST BASAKSEHIR","BASAKSEHIR SK"],["ALANYASPOR","CORENDON ALANYASPOR","ALANYA"],["RIZESPOR","CAYKUR RIZESPOR","C RIZESPOR","RIZE"],["GAZIANTEP FK","GAZIANTEP","GAZISEHIR GAZIANTEP"],["KARAGUMRUK","FATIH KARAGUMRUK","F KARAGUMRUK"],["KONYASPOR","TUMOSAN KONYASPOR"],["HATAYSPOR","ATAKAS HATAYSPOR"],["ADANA DEMIRSPOR","YUKATEL ADANA DEMIRSPOR","A DEMIRSPOR"],["KAYSERISPOR","MONDIHOME KAYSERISPOR"],["SIVASSPOR","NET GLOBAL SIVASSPOR","SIVAS"],["GENCLERBIRLIGI","GENCLERBIRLIGI SK","ANKARA GENCLERBIRLIGI"],["BODRUM FK","BODRUMSPOR","BODRUM"],["EYUPSPOR","EYUP"],["GOZTEPE","GOZTEPE SK"],["KASIMPASA","KASIMPASA SK"],["TRABZONSPOR","TRABZON"],["BESIKTAS","BESIKTAS JK"],["FENERBAHCE","FENERBAHCE SK"],["GALATASARAY","GALATASARAY SK"],["AMEDSPOR","AMED SK","AMED"],["UMRANIYESPOR","UMRANIYE"],["ISTANBULSPOR","ISTANBULSPOR AS"],["KOCAELISPOR","KOCAELI"],["SAMSUNSPOR","SAMSUN"],["ANTALYASPOR","ANTALYA"],["BANDIRMASPOR","BANDIRMA"],["MANISA FK","MANISASPOR","MANISA"],["SAKARYASPOR","SAKARYA"],["PENDIKSPOR","PENDIK"],["KEMERSPOR","KEMER"],["CORUM FK","CORUM"],["ERZURUMSPOR FK","ERZURUMSPOR","ERZURUM"],["VANSPOR","VANSPOR FK"],["BOLUSPOR","BOLU"],["SERIK BELEDIYESPOR","SERIK"],["IGDIR FK","IGDIR"],["BURSASPOR","BURSA"],["KARABUKSPOR","KARABUK"]].forEach((g,i)=>g.forEach(n=>CLUB_GRP.set(n,i)));
+function aliasSim(mk,bt){ const a=mkFold(mk), b=mkFold(bt); if(!a||!b) return 0; if(a===b) return 1; const ga=CLUB_GRP.get(a); if(ga!=null&&ga===CLUB_GRP.get(b)) return 1; const s=ALIAS.get(a); return s&&s.has(b)?1:0 }
 function simT(mk,bt){ return aliasSim(mk,bt)||teamSim(mk,bt) }
 async function loadAliases(){ try{ const d=await db.doc("settings/aliases").get(); const m=d.exists&&d.data().m||{}; ALIAS=new Map(Object.entries(m).map(([k,v])=>[k,new Set(v)])) }catch(e){} }
 function learnAlias(mk,bt){ const a=mkFold(mk), b=mkFold(bt); if(!a||!b||a===b) return; if(teamSim(mk,bt)>=0.97) return; let s=ALIAS.get(a); if(!s){ s=new Set(); ALIAS.set(a,s) } if(!s.has(b)){ s.add(b); aliasDirty.x=1 } }
@@ -7988,11 +7989,18 @@ let GA_LIVE=null, GA_FILE=null, GA_ESPN=[], glVer=0, espnErr="", espnOK=0, espnB
 const GL_FIN=["FT","AET","PEN"], GL_RUN=["1H","2H","ET","BT","P","LIVE"], GL_NO=["CANC","ABD","AWD","WO"], GL_WAIT=["NS","TBD"];
 const glOut=(a,b)=>a==null||b==null?null:a>b?"1":a<b?"2":"X";
 // Spor Toto maçını dosyadaki maçla eşle (iki takım da benzer, tarih ±1 gün)
-function glFind(t){ const L=GA_LIVE&&GA_LIVE.maclar; if(!L||!L.length) return null; const k=t.ev+"|"+t.dep+"|"+(t.tarih||"")+"|"+GA_LIVE.v; if(glMemo.has(k)) return glMemo.get(k);
-  let best=null, bs=0; for(const f of L){ const a=simT(t.ev,f.ev), b=simT(t.dep,f.dep); if(!(a>=0.6&&b>=0.6)) continue;
-    if(t.tarih&&f.ts){ const fd=new Date(f.ts*1000).toLocaleDateString("sv-SE",{timeZone:"Europe/Istanbul"}); if(Math.abs(dayDiff(fd,t.tarih))>1) continue }
-    if(a+b>bs){ bs=a+b; best=f } }
-  glMemo.size>400&&glMemo.clear(); glMemo.set(k,best); return best }
+const glTsOf=(tarih,saat)=>{ if(!tarih) return 0; const hm=/^\d{1,2}:\d{2}/.test(saat||"")?String(saat).slice(0,5).padStart(5,"0"):""; if(!hm) return 0; const t=Date.parse(tarih+"T"+hm+":00+03:00"); return isNaN(t)?0:t/1000 };
+// Bülten/Toto maçını canlı listedeki maçla eşler. Saat varsa saat yakınlığı da kullanılır: bir takım adı tam, diğeri zayıf eşleşse bile (sponsorlu/kısaltmalı ad) aynı saatteki maç kabul edilir.
+function glFindX2(ev,dep,tarih,saat){ const L=GA_LIVE&&GA_LIVE.maclar; if(!L||!L.length) return null; const k=ev+"|"+dep+"|"+(tarih||"")+"|"+(saat||"")+"|"+GA_LIVE.v; if(glMemo.has(k)) return glMemo.get(k);
+  const bt=glTsOf(tarih,saat); let best=null, bs=-9;
+  for(const f of L){ let tm=null; if(bt&&f.ts){ tm=Math.abs(f.ts-bt)/60; if(tm>200) continue }
+    else if(tarih&&f.ts){ const fd=new Date(f.ts*1000).toLocaleDateString("sv-SE",{timeZone:"Europe/Istanbul"}); if(Math.abs(dayDiff(fd,tarih))>1) continue }
+    const a=simT(ev,f.ev), b=simT(dep,f.dep); let ok=a>=0.6&&b>=0.6;
+    if(!ok&&tm!=null&&tm<=25) ok=(a>=0.85&&b>=0.25)||(b>=0.85&&a>=0.25)||(a+b>=1.1&&Math.min(a,b)>=0.4);
+    if(!ok) continue; const sc=a+b-(tm!=null?tm/1000:0); if(sc>bs){ bs=sc; best={f,a,b,tm} } }
+  glMemo.size>4000&&glMemo.clear(); glMemo.set(k,best); return best }
+const glFindX=(ev,dep,tarih,saat)=>{ const r=glFindX2(ev,dep,tarih,saat); return r?r.f:null };
+function glFind(t){ return glFindX(t.ev,t.dep,t.tarih,t.saat) }
 // Durum: txt = rozet metni, fin = bitti, res = (bitmişse) kesin sonuç, prov = (canlıysa) şu anki sonuç
 function glState(f){ if(!f) return null; const st=f.d, sc=(f.es!=null&&f.ds!=null)?f.es+"-"+f.ds:"";
   if(GL_FIN.includes(st)){ const r=glOut(f.e90!=null?f.e90:f.es,f.e90!=null?f.d90:f.ds); return {k:"fin",txt:"MS | "+sc,fin:true,res:r} }
@@ -8001,16 +8009,17 @@ function glState(f){ if(!f) return null; const st=f.d, sc=(f.es!=null&&f.ds!=nul
     return {k:"live",txt:(v>=cap&&st!=="ET"?cap+"+":v)+"' | "+sc,prov:glOut(f.es,f.ds)} }
   if(st==="PST") return {k:"off",txt:"Ertelendi"}; if(GL_NO.includes(st)||st==="SUSP"||st==="INT") return {k:"off",txt:st==="SUSP"||st==="INT"?"Durdu":"İptal"};
   if(GL_WAIT.includes(st)) return {k:"wait",txt:"Bekliyor"}; return null }
+const rcB=n=>n>0?`<i class="rc">${n>1?n:""}</i>`:"";
 const glBadge=(t,i)=>{ const S=glState(glFind(t)); return `<span class="gl-b${S?" "+S.k:""}" data-gl="${i}">${S&&S.k!=="wait"?esc(S.txt):""}</span>` };
 let glErr="";
-function glStat(){ if(GA_LIVE){ let h=""; try{ h=new Date(GA_LIVE.guncelleme).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}) }catch(e){} return "Canlı skor: "+(h?h+" güncellemesi · ":"")+GA_LIVE.maclar.length.toLocaleString("tr-TR")+" maç · ESPN: "+(espnOK?espnOK+" lig":(espnErr==="kapalı"?"kapalı":(espnErr?"yok ("+espnErr+")":"bekleniyor")))+(glErr?" · yenileme hatası ("+glErr+")":"") } return glErr?"Canlı skor dosyası okunamadı ("+glErr+")":"Canlı skor yükleniyor…" }
+function glStat(){ if(GA_LIVE){ let h=""; try{ h=new Date(GA_LIVE.guncelleme).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}) }catch(e){} return "Canlı skor: "+(h?h+" güncellemesi · ":"")+GA_LIVE.maclar.length.toLocaleString("tr-TR")+" maç · ESPN: "+(espnOK?espnOK+" lig":(espnErr==="kapalı"?"kapalı":(espnErr?"yok ("+espnErr+")":"bekleniyor")))+(glAutoN?" · "+glAutoN+" sonuç otomatik kaydedildi":"")+(glErr?" · yenileme hatası ("+glErr+")":"") } return glErr?"Canlı skor dosyası okunamadı ("+glErr+")":"Canlı skor yükleniyor…" }
 function glSt(){ const e=document.getElementById("gl-st"); if(e) e.textContent=glStat() }
-function glCard(t,i){ const S=glState(glFind(t)), m0=totoMatch(t); let lab="",k="",h=null,v=null,rs=totoRes(t)||null,pv=false;
+function glCard(t,i){ const F0=glFind(t), S=glState(F0), m0=totoMatch(t); let lab="",k="",h=null,v=null,rs=totoRes(t)||null,pv=false;
   if(S){ const p=S.txt.split(" | "); if(p.length===2){ lab=p[0]; const q=p[1].split("-"); if(q.length===2){ h=q[0]; v=q[1] } } else lab=S.txt; k=S.k; if(!rs){ if(S.fin) rs=S.res; else if(S.prov){ rs=S.prov; pv=true } } }
   else if(m0&&m0.o&&t.link!=="check"){ h=m0.o.h; v=m0.o.a; lab="MS"; k="fin" }
   const has=h!=null&&v!=null&&k!=="wait"&&k!=="off", fin=k==="fin"&&has&&+h!==+v, lh=fin&&+h<+v, la=fin&&+h>+v, d=t.tarih||(m0&&m0.tarih), sa=t.saat||(m0&&m0.saat)||"";
-  const row=(nm,x,lose)=>`<div class="lv-tr${lose?" lose":""}${has?"":" mut"}"><span>${esc(ttTitle(nm))}</span><b>${has?esc(x):"-"}</b></div>`;
-  return `<span class="lv-n">${t.no||i+1}</span><div class="lv-t">${row(t.ev,h,lh)}${row(t.dep,v,la)}<small>${d?`${ttDMY(d)} ${esc(sa)}`:"–"}</small></div><div class="lv-r">${lab?`<em class="${k}">${esc(lab)}</em>`:""}<span class="lv-res${rs?(pv?" pv":""):" no"}">${rs?esc(rs):""}</span></div>` }
+  const row=(nm,x,lose,rc)=>`<div class="lv-tr${lose?" lose":""}${has?"":" mut"}"><span>${esc(ttTitle(nm))}${rcB(rc)}</span><b>${has?esc(x):"-"}</b></div>`;
+  return `<span class="lv-n">${t.no||i+1}</span><div class="lv-t">${row(t.ev,h,lh,F0&&F0.ek)}${row(t.dep,v,la,F0&&F0.dkk)}<small>${d?`${ttDMY(d)} ${esc(sa)}`:"–"}</small></div><div class="lv-r">${lab?`<em class="${k}">${esc(lab)}</em>`:""}<span class="lv-res${rs?(pv?" pv":""):" no"}">${rs?esc(rs):""}</span></div>` }
 function glCls(t){ const S=glState(glFind(t)); return "lv-m"+(S&&S.k==="live"?" live":"") }
 // Kolon listeleri: şu an üretilen sistem + bu haftanın kayıtlı garantili sistemleri
 function glLists(W,key){ const out=[];
@@ -8032,7 +8041,18 @@ function glBoardInner(W,key){ const lists=glLists(W,key); if(!lists.length) retu
 function glBoardHTML(W,S){ if(!W||W.maclar.length!==15) return ""; const key=totoCur+"|"+ttPlan+"|"+S.map(s=>s.join("")).join(","); glCtx={id:totoCur,key};
   return `<div class="gl-bd card" id="gl-board">${glBoardInner(W,key)}</div>` }
 // Ekranı yeniden çizmeden yerinde güncelle (yazdığın filtre/kutular bozulmasın)
-function glRefresh(){ glSt(); try{ clRefresh() }catch(e){} const W=glCtx&&TOTO.weeks[glCtx.id]; if(!W||$("p-toto").hidden) return;
+let glAutoBusy=false, glAutoLast=0, glAutoN=0;
+function glFinRes(f){ if(!f||!GL_FIN.includes(f.d)) return null; const aet=f.d==="AET"||f.d==="PEN"; if(aet&&f.e90==null) return null; const h=aet?f.e90:f.es, a=aet?f.d90:f.ds; return h==null||a==null?null:h+"-"+a }
+async function glAuto(){ if(glAutoBusy||!db||!GA_LIVE||!gaAdmin()||Date.now()-glAutoLast<40000) return; glAutoLast=Date.now(); glAutoBusy=true;
+  try{ const now=Date.now()/1000, byP={}; let n=0, tn=0; const strong=r=>r&&(r.tm!=null||(r.a>=0.85&&r.b>=0.85));
+    for(const m of matches||[]){ if(m.ms||m.ert||!m.tarih) continue; const bt=glTsOf(m.tarih,m.saat); if(bt&&bt>now) continue; if(!bt&&m.tarih>isoD(new Date())) continue;
+      const r=glFindX2(m.ev,m.dep,m.tarih,m.saat); if(!strong(r)) continue; const sc=glFinRes(r.f); if(!sc) continue;
+      const cur=byP[m.pid]||(byP[m.pid]=Object.assign({},(results[m.pid]&&results[m.pid].r)||{})); cur[m.id]=stampR(cur[m.id],keepIy(cur[m.id],{iy:r.f.iy||"",ms:sc}),"canlı skor"); n++ }
+    for(const [pid,cur] of Object.entries(byP)){ await db.doc("results/"+pid).set({r:cur}); results[pid]={r:cur} }
+    for(const W of Object.values(TOTO.weeks||{})) for(const t of W.maclar||[]){ if(t.res||totoRes(t)) continue; const r=glFindX2(t.ev,t.dep,t.tarih,t.saat||(totoMatch(t)||{}).saat); if(!strong(r)) continue; const sc=glFinRes(r.f); if(!sc) continue; const q=sc.split("-"); t.res=glOut(+q[0],+q[1]); t.resSrc="canlı skor"; delete t.resChk; tn++ }
+    if(tn) await saveToto(false);
+    if(n||tn){ glAutoN+=n+tn; if(n) rebuild(); glSt(); try{ clRefresh() }catch(e){} } }catch(e){} finally{ glAutoBusy=false } }
+function glRefresh(){ glSt(); try{ clRefresh() }catch(e){} try{ glAuto() }catch(e){} const W=glCtx&&TOTO.weeks[glCtx.id]; if(!W||$("p-toto").hidden) return;
   document.querySelectorAll("[data-glr]").forEach(e=>{ const t=W.maclar[+e.dataset.glr]; if(t){ e.className=glCls(t); e.innerHTML=glCard(t,+e.dataset.glr) } });
   document.querySelectorAll("[data-gl]").forEach(e=>{ const t=W.maclar[+e.dataset.gl]; if(!t) return; const S=glState(glFind(t)); e.className="gl-b"+(S?" "+S.k:""); e.textContent=S&&S.k!=="wait"?S.txt:"" });
   const b=$("gl-board"); if(b&&glCtx.id===totoCur) b.innerHTML=glBoardInner(W,glCtx.key) }
@@ -8066,25 +8086,36 @@ async function espnFetch(force){ if(espnBusy||(!force&&Date.now()-espnLast<20000
 const glOn=()=>($("p-toto")&&!$("p-toto").hidden)||($("p-canli")&&!$("p-canli").hidden);
 setInterval(()=>{ if(document.visibilityState==="visible"&&glOn()) glFetch(true) },60000);
 setInterval(()=>{ if(document.visibilityState==="visible"&&glOn()) espnFetch(true) },30000);
+// yönetici: uygulama açık olduğu sürece sayfa ne olursa olsun dosya 3 dakikada bir okunur; biten maçların sonucu otomatik yazılır
+setInterval(()=>{ if(document.visibilityState==="visible"&&db&&gaAdmin()&&!glOn()) glFetch(true) },180000);
+setTimeout(()=>{ try{ if(db&&gaAdmin()) glFetch(true) }catch(e){} },9000);
 // ---- v226: Canlı Skorlar sayfası (tüm maçlar; canlı, başlayacak, biten; saate göre) ----
 let clF="tum", clQ="", clMore={};
 const CL_SEC=[["canli","Canlı","live"],["baslayacak","Başlayacak","wait"],["bitti","Biten","fin"],["ertelenen","Ertelenen / İptal","off"]];
 const clFold=x=>String(x||"").toLocaleLowerCase("tr").replace(/ı/g,"i").replace(/ğ/g,"g").replace(/ü/g,"u").replace(/ş/g,"s").replace(/ö/g,"o").replace(/ç/g,"c");
 const clTime=ts=>ts?new Date(ts*1000).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Istanbul"}):"–";
-function clRows(){ const L=GA_LIVE&&GA_LIVE.maclar||[], now=Date.now(), tt=new Map(); const R=[];
-  try{ const W=TOTO.weeks[totoCur]; if(W) W.maclar.forEach(t=>{ const f=glFind(t); if(f) tt.set(f,t.no||"") }) }catch(e){}
+function clBul(){ const out=[], n=Date.now(), d0=isoD(new Date(n-86400000)), d1=isoD(new Date(n+86400000));
+  try{ for(const m of matches||[]){ if(!m.tarih||m.tarih<d0||m.tarih>d1) continue; out.push({ev:m.ev,dep:m.dep,tarih:m.tarih,saat:m.saat,lig:m.lig,ms:m.ms,bul:1}) } }catch(e){}
+  try{ for(const W of Object.values(TOTO.weeks)) for(const t of W.maclar||[]){ if(!t.tarih||t.tarih<d0||t.tarih>d1) continue; const m0=totoMatch(t); out.push({ev:t.ev,dep:t.dep,tarih:t.tarih,saat:t.saat||(m0&&m0.saat)||"",lig:m0&&m0.lig,no:t.no||"",toto:1}) } }catch(e){}
+  return out }
+function clRows(){ const L=GA_LIVE&&GA_LIVE.maclar||[], now=Date.now(), used=new Map(), un=new Map(), R=[];
+  for(const b of clBul()){ const f=glFindX(b.ev,b.dep,b.tarih,b.saat);
+    if(f){ const u=used.get(f)||{}; if(b.no) u.no=b.no; if(b.bul) u.bul=1; used.set(f,u) }
+    else{ const k=clFold(b.ev+"|"+b.dep+"|"+b.tarih), u=un.get(k); if(u){ if(b.no) u.no=b.no; if(b.bul) u.bul=1; if(!u.ms&&b.ms) u.ms=b.ms; if(!u.lig&&b.lig) u.lig=b.lig; if(!u.saat&&b.saat) u.saat=b.saat } else un.set(k,Object.assign({},b)) } }
   for(const f of L){ if(f.ts){ const age=now-f.ts*1000; if(age>22*3600e3||age<-30*3600e3) continue }
-    const S=glState(f); if(!S) continue; const k=S.k==="live"?"canli":S.k==="fin"?"bitti":S.k==="wait"?"baslayacak":"ertelenen"; R.push({f,S,k,no:tt.get(f)||""}) }
+    const S=glState(f); if(!S) continue; const k=S.k==="live"?"canli":S.k==="fin"?"bitti":S.k==="wait"?"baslayacak":"ertelenen", u=used.get(f)||{}; R.push({f,S,k,no:u.no||"",bul:u.bul||u.no?1:0}) }
+  for(const b of un.values()){ const ts=glTsOf(b.tarih,b.saat), fin=!!b.ms;
+    R.push({f:{ev:b.ev,dep:b.dep,d:fin?"FT":"NS",ts,lig:b.lig||"",late:!fin&&ts&&ts*1000<now-15*60000},S:fin?{k:"fin",txt:"MS | "+b.ms}:{k:"wait",txt:"Bekliyor"},k:fin?"bitti":"baslayacak",no:b.no||"",bul:1}) }
   return R }
 function clRow(r){ const f=r.f, S=r.S, p=S.txt.split(" | "), lab=p.length===2?p[0]:S.txt, sc=p.length===2?p[1].split("-"):null;
   const has=sc&&sc.length===2&&r.k!=="baslayacak"&&r.k!=="ertelenen", h=has?+sc[0]:null, a=has?+sc[1]:null, lh=r.k==="bitti"&&has&&h<a, la=r.k==="bitti"&&has&&h>a;
   const left=r.k==="canli"?`<b class="cl-lb live">${esc(lab)}</b>`:r.k==="bitti"?`<b class="cl-lb fin">MS</b>`:r.k==="ertelenen"?`<b class="cl-lb off">${esc(S.txt)}</b>`:`<b class="cl-lb">${clTime(f.ts)}</b>`;
-  const row=(nm,x,lose)=>`<div class="cl-tr${lose?" lose":""}"><span>${esc(nm)}</span><b>${has?x:""}</b></div>`;
-  return `<article class="cl-m ${r.k}"><div class="cl-lf">${left}${r.k!=="baslayacak"?`<small>${clTime(f.ts)}</small>`:""}</div><div class="cl-t">${row(f.ev,h,lh)}${row(f.dep,a,la)}${f.lig?`<small>${esc(f.lig)}</small>`:""}</div>${r.no?`<i class="cl-tt">TOTO ${r.no}</i>`:""}</article>` }
+  const row=(nm,x,lose,rc)=>`<div class="cl-tr${lose?" lose":""}"><span>${esc(nm)}${rcB(rc)}</span><b>${has?x:""}</b></div>`;
+  return `<article class="cl-m ${r.k}"><div class="cl-lf">${left}${r.k!=="baslayacak"?`<small>${clTime(f.ts)}</small>`:""}</div><div class="cl-t">${row(f.ev,h,lh,f.ek)}${row(f.dep,a,la,f.dkk)}${f.lig?`<small>${esc(f.lig)}</small>`:""}${f.late?`<small class="cl-late">Skor kaynağında bulunamadı</small>`:""}</div>${r.no?`<i class="cl-tt">TOTO ${r.no}</i>`:r.bul?`<i class="cl-tt bl">BÜLTEN</i>`:""}</article>` }
 function clList(){ const box=$("cl-list"); if(!box) return; if(!GA_LIVE){ box.innerHTML=`<div class="cl-em">${esc(glStat())}</div>`; return }
-  const q=clFold(clQ.trim()), all=clRows(), cnt={}; all.forEach(r=>cnt[r.k]=(cnt[r.k]||0)+1); const toto=all.filter(r=>r.no).length;
-  const ch=$("cl-chips"); if(ch) ch.innerHTML=[["tum","Tümü",all.length],["canli","Canlı",cnt.canli||0],["baslayacak","Başlayacak",cnt.baslayacak||0],["bitti","Biten",cnt.bitti||0],["toto","Spor Toto",toto]].map(([k,l,n])=>`<button type="button" data-clf="${k}" class="${clF===k?"on":""}${k==="canli"&&n?" lv":""}">${l} <i>${n}</i></button>`).join("");
-  let R=all; if(clF==="toto") R=R.filter(r=>r.no); else if(clF!=="tum") R=R.filter(r=>r.k===clF);
+  const q=clFold(clQ.trim()), all=clRows(), cnt={}; all.forEach(r=>cnt[r.k]=(cnt[r.k]||0)+1); const toto=all.filter(r=>r.no).length, bul=all.filter(r=>r.bul).length;
+  const ch=$("cl-chips"); if(ch) ch.innerHTML=[["tum","Tümü",all.length],["canli","Canlı",cnt.canli||0],["baslayacak","Başlayacak",cnt.baslayacak||0],["bitti","Biten",cnt.bitti||0],["bul","Bülten",bul],["toto","Spor Toto",toto]].map(([k,l,n])=>`<button type="button" data-clf="${k}" class="${clF===k?"on":""}${k==="canli"&&n?" lv":""}">${l} <i>${n}</i></button>`).join("");
+  let R=all; if(clF==="toto") R=R.filter(r=>r.no); else if(clF==="bul") R=R.filter(r=>r.bul); else if(clF!=="tum") R=R.filter(r=>r.k===clF);
   if(q) R=R.filter(r=>clFold(r.f.ev+" "+r.f.dep+" "+(r.f.lig||"")).includes(q));
   const big=Infinity, ts=r=>r.f.ts||big; let h="";
   for(const [k,nm,cl] of CL_SEC){ let X=R.filter(r=>r.k===k); if(!X.length) continue; X.sort((a,b)=>k==="bitti"?(ts(b)===big?0:ts(b))-(ts(a)===big?0:ts(a)):ts(a)-ts(b)||0);
@@ -10461,7 +10492,7 @@ function renderAyarlar(){
      link(SI.doc,"Sorumlu Oyun","",'data-legal="sorumlu"')+
      link(SI.doc,"Sorumluluk Reddi","",'data-legal="sorumluluk"'))}
    <div class="grpt">HAKKINDA</div>
-   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v226 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
+   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v227 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
    <div class="ay-end">GÜÇLÜ ANALİZ · 1 · X · 2</div>`;
   const O=$("ay-out");
   O.querySelectorAll("[data-sw]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.sw, on=b.getAttribute("aria-checked")!=="true"; b.setAttribute("aria-checked",on);
