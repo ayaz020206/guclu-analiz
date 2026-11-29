@@ -7970,11 +7970,11 @@ async function totoFeedCheck(force){ if(totoFeedBusy||!db||!totoLoaded) return; 
   }catch(e){} finally{ totoFeedBusy=false } }
 setTimeout(()=>totoFeedCheck(),5000); setInterval(()=>{ if(document.visibilityState==="visible") totoFeedCheck(true) },15*60000);
 // ---- v222: canlı skor rozetleri + Kalan İkramiye Panosu (veri: ./canli-skorlar.json, API-Football'a istek ATMAZ) ----
-let GA_LIVE=null, glBusy=false, glLast=0, glCtx=null; const glMemo=new Map();
+let GA_LIVE=null, GA_FILE=null, GA_ESPN=[], glVer=0, espnErr="", espnOK=0, espnBusy=false, espnLast=0, glBusy=false, glLast=0, glCtx=null; const glMemo=new Map();
 const GL_FIN=["FT","AET","PEN"], GL_RUN=["1H","2H","ET","BT","P","LIVE"], GL_NO=["CANC","ABD","AWD","WO"], GL_WAIT=["NS","TBD"];
 const glOut=(a,b)=>a==null||b==null?null:a>b?"1":a<b?"2":"X";
 // Spor Toto maçını dosyadaki maçla eşle (iki takım da benzer, tarih ±1 gün)
-function glFind(t){ const L=GA_LIVE&&GA_LIVE.maclar; if(!L||!L.length) return null; const k=t.ev+"|"+t.dep+"|"+(t.tarih||"")+"|"+GA_LIVE.guncelleme; if(glMemo.has(k)) return glMemo.get(k);
+function glFind(t){ const L=GA_LIVE&&GA_LIVE.maclar; if(!L||!L.length) return null; const k=t.ev+"|"+t.dep+"|"+(t.tarih||"")+"|"+GA_LIVE.v; if(glMemo.has(k)) return glMemo.get(k);
   let best=null, bs=0; for(const f of L){ const a=simT(t.ev,f.ev), b=simT(t.dep,f.dep); if(!(a>=0.6&&b>=0.6)) continue;
     if(t.tarih&&f.ts){ const fd=new Date(f.ts*1000).toLocaleDateString("sv-SE",{timeZone:"Europe/Istanbul"}); if(Math.abs(dayDiff(fd,t.tarih))>1) continue }
     if(a+b>bs){ bs=a+b; best=f } }
@@ -7983,13 +7983,13 @@ function glFind(t){ const L=GA_LIVE&&GA_LIVE.maclar; if(!L||!L.length) return nu
 function glState(f){ if(!f) return null; const st=f.d, sc=(f.es!=null&&f.ds!=null)?f.es+"-"+f.ds:"";
   if(GL_FIN.includes(st)){ const r=glOut(f.e90!=null?f.e90:f.es,f.e90!=null?f.d90:f.ds); return {k:"fin",txt:"MS | "+sc,fin:true,res:r} }
   if(st==="HT") return {k:"live",txt:"İY | "+sc,prov:glOut(f.es,f.ds)};
-  if(GL_RUN.includes(st)){ let dk=+f.dk||0, cap=st==="1H"?45:st==="ET"?120:90; const base=Date.parse(GA_LIVE.guncelleme)||Date.now(); const ex=Math.max(0,Math.floor((Date.now()-base)/60000)); const v=Math.min(dk+ex,cap);
+  if(GL_RUN.includes(st)){ let dk=+f.dk||0, cap=st==="1H"?45:st==="ET"?120:90; const base=f.at||Date.parse(GA_LIVE.guncelleme)||Date.now(); const ex=Math.max(0,Math.floor((Date.now()-base)/60000)); const v=Math.min(dk+ex,cap);
     return {k:"live",txt:(v>=cap&&st!=="ET"?cap+"+":v)+"' | "+sc,prov:glOut(f.es,f.ds)} }
   if(st==="PST") return {k:"off",txt:"Ertelendi"}; if(GL_NO.includes(st)||st==="SUSP"||st==="INT") return {k:"off",txt:st==="SUSP"||st==="INT"?"Durdu":"İptal"};
   if(GL_WAIT.includes(st)) return {k:"wait",txt:"Bekliyor"}; return null }
 const glBadge=(t,i)=>{ const S=glState(glFind(t)); return `<span class="gl-b${S?" "+S.k:""}" data-gl="${i}">${S&&S.k!=="wait"?esc(S.txt):""}</span>` };
 let glErr="";
-function glStat(){ if(GA_LIVE){ let h=""; try{ h=new Date(GA_LIVE.guncelleme).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}) }catch(e){} return "Canlı skor: "+(h?h+" güncellemesi · ":"")+GA_LIVE.maclar.length.toLocaleString("tr-TR")+" maç"+(glErr?" · yenileme hatası ("+glErr+")":"") } return glErr?"Canlı skor dosyası okunamadı ("+glErr+")":"Canlı skor yükleniyor…" }
+function glStat(){ if(GA_LIVE){ let h=""; try{ h=new Date(GA_LIVE.guncelleme).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}) }catch(e){} return "Canlı skor: "+(h?h+" güncellemesi · ":"")+GA_LIVE.maclar.length.toLocaleString("tr-TR")+" maç · ESPN: "+(espnOK?espnOK+" lig":(espnErr?"yok ("+espnErr+")":"bekleniyor"))+(glErr?" · yenileme hatası ("+glErr+")":"") } return glErr?"Canlı skor dosyası okunamadı ("+glErr+")":"Canlı skor yükleniyor…" }
 function glSt(){ const e=document.getElementById("gl-st"); if(e) e.textContent=glStat() }
 function glCard(t,i){ const S=glState(glFind(t)), m0=totoMatch(t); let lab="",k="",h=null,v=null,rs=totoRes(t)||null,pv=false;
   if(S){ const p=S.txt.split(" | "); if(p.length===2){ lab=p[0]; const q=p[1].split("-"); if(q.length===2){ h=q[0]; v=q[1] } } else lab=S.txt; k=S.k; if(!rs){ if(S.fin) rs=S.res; else if(S.prov){ rs=S.prov; pv=true } } }
@@ -8023,13 +8023,36 @@ function glRefresh(){ glSt(); const W=glCtx&&TOTO.weeks[glCtx.id]; if(!W||$("p-t
   document.querySelectorAll("[data-gl]").forEach(e=>{ const t=W.maclar[+e.dataset.gl]; if(!t) return; const S=glState(glFind(t)); e.className="gl-b"+(S?" "+S.k:""); e.textContent=S&&S.k!=="wait"?S.txt:"" });
   const b=$("gl-board"); if(b&&glCtx.id===totoCur) b.innerHTML=glBoardInner(W,glCtx.key) }
 async function glFetch(force){ if(glBusy||(!force&&Date.now()-glLast<20000)) return; glBusy=true; glLast=Date.now();
-  try{ const r=await fetch("./canli-skorlar.json?t="+Date.now(),{cache:"no-store"}); if(!r.ok){ glErr="HTTP "+r.status; glSt(); return } const F=await r.json(); if(!F||F.version!==1||!Array.isArray(F.maclar)){ glErr="dosya biçimi"; glSt(); return } glErr=""; GA_LIVE=F; glRefresh() }catch(e){ glErr=String(e&&e.message||"ağ").slice(0,40); glSt() } finally{ glBusy=false } }
+  try{ const r=await fetch("./canli-skorlar.json?t="+Date.now(),{cache:"no-store"}); if(!r.ok){ glErr="HTTP "+r.status; glSt(); return } const F=await r.json(); if(!F||F.version!==1||!Array.isArray(F.maclar)){ glErr="dosya biçimi"; glSt(); return } glErr=""; GA_FILE=F; glMerge(); glRefresh() }catch(e){ glErr=String(e&&e.message||"ağ").slice(0,40); glSt() } finally{ glBusy=false } }
+// --- v224: ESPN (anahtarsız, ücretsiz) canlı katman: tarayıcıdan okunur, canli-skorlar.json ile birleştirilir (canlı maçta ESPN öncelikli) ---
+const ESPN_LG=["tur.1","tur.2","eng.1","esp.1","ger.1","ita.1","fra.1","uefa.champions","uefa.europa","uefa.europa.conf"];
+const ESPN_ST={STATUS_SCHEDULED:"NS",STATUS_DELAYED:"NS",STATUS_FIRST_HALF:"1H",STATUS_HALFTIME:"HT",STATUS_SECOND_HALF:"2H",STATUS_IN_PROGRESS:"LIVE",STATUS_FULL_TIME:"FT",STATUS_FINAL:"FT",STATUS_POSTPONED:"PST",STATUS_CANCELED:"CANC",STATUS_ABANDONED:"ABD",STATUS_SUSPENDED:"SUSP"};
+function espnNorm(ev,at){ try{ const c=ev.competitions&&ev.competitions[0]; if(!c||!c.competitors) return null; const H=c.competitors.find(x=>x.homeAway==="home"), A=c.competitors.find(x=>x.homeAway==="away"); if(!H||!A||!H.team||!A.team) return null;
+  const st=ev.status&&ev.status.type, d=st&&ESPN_ST[st.name]; if(!d) return null; // uzatma / penaltı ESPN'den alınmaz (Spor Toto 90 dk sonucu ister)
+  const m={id:"e"+ev.id,ev:H.team.displayName||H.team.name,dep:A.team.displayName||A.team.name,d,at,src:"espn",ts:Math.floor(Date.parse(ev.date)/1000)||0};
+  if(d!=="NS"&&d!=="PST"&&d!=="CANC"){ const a=parseInt(H.score,10), b=parseInt(A.score,10); if(isFinite(a)&&isFinite(b)){ m.es=a; m.ds=b } }
+  const dm=String(ev.status.displayClock||"").match(/(\d+)/); if(dm&&(d==="1H"||d==="2H"||d==="LIVE")) m.dk=+dm[1];
+  return m }catch(e){ return null } }
+const glFin=d=>d==="FT"||d==="AET"||d==="PEN";
+function glMerge(){ const F=GA_FILE; if(!F&&!GA_ESPN.length){ GA_LIVE=null; return }
+  const base=F?F.maclar.map(x=>x):[], hit=new Set();
+  for(const e of GA_ESPN){ let j=-1, bs=0; for(let i=0;i<base.length;i++){ const b=base[i]; if(b.src==="espn") continue; const x=simT(e.ev,b.ev), y=simT(e.dep,b.dep); if(x>=0.6&&y>=0.6&&x+y>bs){ bs=x+y; j=i } }
+    if(j<0){ base.push(e); continue }
+    const b=base[j]; if(glFin(b.d)&&!glFin(e.d)) continue; // dosyada bitmiş maçı ESPN'in eski verisi bozmasın
+    if(e.d==="NS"&&b.d!=="NS") continue;
+    base[j]=Object.assign({},b,{d:e.d,es:e.es,ds:e.ds,dk:e.dk,at:e.at}); if(e.es==null){ delete base[j].es; delete base[j].ds } if(e.dk==null) delete base[j].dk }
+  GA_LIVE={version:1,guncelleme:F?F.guncelleme:new Date().toISOString(),maclar:base,v:++glVer} }
+async function espnFetch(force){ if(espnBusy||(!force&&Date.now()-espnLast<20000)) return; espnBusy=true; espnLast=Date.now();
+  try{ const at=Date.now(), R=await Promise.allSettled(ESPN_LG.map(l=>fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/"+l+"/scoreboard",{cache:"no-store"}).then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.json() })));
+    const L=[]; let ok=0, err=""; R.forEach(x=>{ if(x.status==="fulfilled"&&x.value&&Array.isArray(x.value.events)){ ok++; x.value.events.forEach(ev=>{ const m=espnNorm(ev,at); if(m) L.push(m) }) } else if(!err&&x.reason) err=String(x.reason.message||x.reason).slice(0,30) });
+    espnOK=ok; espnErr=ok?"":(err||"erişilemedi"); if(ok){ GA_ESPN=L; glMerge(); glRefresh() } else glSt() }catch(e){ espnErr=String(e&&e.message||"ağ").slice(0,30); glSt() } finally{ espnBusy=false } }
 setInterval(()=>{ if(document.visibilityState==="visible"&&$("p-toto")&&!$("p-toto").hidden) glFetch(true) },60000);
+setInterval(()=>{ if(document.visibilityState==="visible"&&$("p-toto")&&!$("p-toto").hidden) espnFetch(true) },30000);
 // --- ekran ---
 let ttSysLoaded=false;
 function ttPushNav(){ const st={totoTab,ttKD,totoCur,ttPlan,ttCmp,y:window.scrollY}; navSub(()=>{ totoTab=st.totoTab; ttKD=st.ttKD; totoCur=st.totoCur; ttPlan=st.ttPlan; ttCmp=st.ttCmp; renderToto().then(()=>window.scrollTo(0,st.y)) }) }
 async function renderToto(){
-  if($("p-toto").hidden) return; if(!TT_LIB2_OBJ) setTimeout(ttLibInit,0); await loadToto(); totoFeedCheck(); glFetch();
+  if($("p-toto").hidden) return; if(!TT_LIB2_OBJ) setTimeout(ttLibInit,0); await loadToto(); totoFeedCheck(); glFetch(); espnFetch();
   if(!ttSysLoaded&&db){ ttSysLoaded=true; try{ const d=await db.doc("settings/sistem").get(); const v=d.exists&&+d.data().ttBedel; if(v>0) ttBedel=String(v) }catch(e){} } const el=$("toto-out");
   const ids=Object.keys(TOTO.weeks).sort((a,b)=>(TOTO.weeks[b].tarih||"").localeCompare(TOTO.weeks[a].tarih||"")); if(totoCur&&!TOTO.weeks[totoCur]) totoCur=null; if(!totoCur&&ids.length) totoCur=ids[0];
   const W=totoCur?TOTO.weeks[totoCur]:null; if(W&&W.maclar&&totoRelink(W)) saveToto(false);
@@ -10388,7 +10411,7 @@ function renderAyarlar(){
      link(SI.doc,"Sorumlu Oyun","",'data-legal="sorumlu"')+
      link(SI.doc,"Sorumluluk Reddi","",'data-legal="sorumluluk"'))}
    <div class="grpt">HAKKINDA</div>
-   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v223 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
+   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v224 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
    <div class="ay-end">GÜÇLÜ ANALİZ · 1 · X · 2</div>`;
   const O=$("ay-out");
   O.querySelectorAll("[data-sw]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.sw, on=b.getAttribute("aria-checked")!=="true"; b.setAttribute("aria-checked",on);
