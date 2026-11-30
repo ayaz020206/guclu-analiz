@@ -291,6 +291,9 @@ var OWNER="hguclu0206@gmail.com";                         // yönetici hesabı
 var BRAND="Güçlü Analiz";
 var SHARED=["programs","results","canli","toto","lotto"]; // herkesin okuduğu, yalnız yöneticinin yazdığı veriler
 var PRIV_COLS=["coupons"];
+var UYE_S=2, UYE_SIFIR="2026-11-30T07:00:00.000Z"; // v235: üye kayıtları sıfırlandı; bundan önceki üye kuponları gösterilmez
+function uyeToto(x){ return x&&x.s===UYE_S?x:null }
+function uyeKupon(x){ return !!x&&x.auto!=="gk"&&String(x.createdAt||"")>=UYE_SIFIR }
 var ADMIN_ONLY=["lotto","lotokup"];
 var BASE_K={};
 var TOTO_PRIV=["k4m","kayit","saved","gar","my","k4","k4ed","k4at","kup","upd"];           // Spor Toto: her üyenin kendi kolonları ve kuponları                         // sayısal oyunlar: yalnız yönetici                      // her üyeye ayrı
@@ -363,13 +366,13 @@ var db={
       get:function(){
         if(blocked) return Promise.resolve(mkSnap(id,undefined));
         if(totoMember) return Promise.all([r.get(),privTotoRef().get().catch(function(){return null})]).then(function(a){
-          var base=a[0].exists?dec(a[0]):undefined, mine=a[1]&&a[1].exists?dec(a[1]):null;
-          if(base&&base.weeks) Object.keys(base.weeks).forEach(function(w){ var W=base.weeks[w], my=mine&&mine.weeks&&mine.weeks[w]; var bk=(W.kayit||[]).slice(); BASE_K[w]=new Set(bk.map(function(r){return r.id})); TOTO_PRIV.forEach(function(k){ if(my&&my[k]!==undefined) W[k]=my[k]; else if(k==="saved"||k==="gar") W[k]=[]; else if(k!=="kayit") delete W[k] }); if(my&&my.kayit) W.kayit=bk.concat(my.kayit.filter(function(r){ return !BASE_K[w].has(r.id) })).sort(function(a,b){ return (a.at||"").localeCompare(b.at||"") }); else W.kayit=bk });
+          var base=a[0].exists?dec(a[0]):undefined, mine=uyeToto(a[1]&&a[1].exists?dec(a[1]):null);
+          if(base&&base.weeks) Object.keys(base.weeks).forEach(function(w){ var W=base.weeks[w], my=mine&&mine.weeks&&mine.weeks[w]; var bk=(W.kayit||[]).slice(); BASE_K[w]=new Set(bk.map(function(r){return r.id})); TOTO_PRIV.forEach(function(k){ if(my&&my[k]!==undefined) W[k]=my[k]; else if(k==="saved"||k==="gar") W[k]=[]; else delete W[k] }); W.kayit=((my&&my.kayit)||[]).filter(function(r){ return !BASE_K[w].has(r.id) }) });
           return mkSnap(id,base) });
         return r.get().then(function(s){return mkSnap(id,s.exists?dec(s):undefined)}) },
       set:function(d){
         if(blocked) return Promise.reject(permErr());
-        if(totoMember){ var w={}; Object.keys((d&&d.weeks)||{}).forEach(function(k){ var W=d.weeks[k]||{}, o={}, any=false; TOTO_PRIV.forEach(function(f){ if(W[f]!==undefined){ o[f]=W[f]; any=true } }); if(o.kayit){ var bs=BASE_K[k]; o.kayit=o.kayit.filter(function(r){ return !bs||!bs.has(r.id) }) } if(any) w[k]=o }); return privTotoRef().set(enc({weeks:w})) }
+        if(totoMember){ var w={}; Object.keys((d&&d.weeks)||{}).forEach(function(k){ var W=d.weeks[k]||{}, o={}, any=false; TOTO_PRIV.forEach(function(f){ if(W[f]!==undefined){ o[f]=W[f]; any=true } }); if(o.kayit){ var bs=BASE_K[k]; o.kayit=o.kayit.filter(function(r){ return !bs||!bs.has(r.id) }) } if(any) w[k]=o }); return privTotoRef().set(enc({weeks:w,s:UYE_S})) }
         if(!IS_ADMIN&&!isPriv(col,id)) return Promise.reject(permErr());
         return r.set(enc(strip(clone(d)))) },
       update:function(d){ if(!IS_ADMIN&&!isPriv(col,id)) return Promise.reject(permErr());
@@ -380,10 +383,10 @@ var db={
     return {
       onSnapshot:function(cb,err){ var fired=false; return colRef(col).onSnapshot(function(qs){
           var chs=qs.docChanges(); if(fired&&!chs.length) return; fired=true;
-          chs.forEach(function(ch){ if(ch.type==="removed") cache.delete(ch.doc.id); else cache.set(ch.doc.id,dec(ch.doc)) });
+          chs.forEach(function(ch){ var v=ch.type==="removed"?null:dec(ch.doc); if(!v||(!IS_ADMIN&&col==="coupons"&&!uyeKupon(v))) cache.delete(ch.doc.id); else cache.set(ch.doc.id,v) });
           var docs=[]; cache.forEach(function(v,k){docs.push(mkSnap(k,v))}); cb({docs:docs,size:docs.length,empty:!docs.length});
         },function(e){ if(err) err({code:e.code||"error",message:e.message}) }) },
-      get:function(){ return colRef(col).get().then(function(qs){var docs=qs.docs.map(function(d){return mkSnap(d.id,dec(d))}); return {docs:docs,size:docs.length,empty:!docs.length}}) }
+      get:function(){ return colRef(col).get().then(function(qs){var docs=qs.docs.map(function(d){return mkSnap(d.id,dec(d))}).filter(function(d){ return IS_ADMIN||col!=="coupons"||uyeKupon(d.data()) }); return {docs:docs,size:docs.length,empty:!docs.length}}) }
     }}
 };
 var downloads={save:function(o){var b=o.data instanceof Blob?o.data:new Blob([o.data],{type:o.mimeType||"text/plain;charset=utf-8"});var u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=o.filename||"dosya";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},4000);return Promise.resolve(true)}};
@@ -762,8 +765,8 @@ window.GA_CHAT={
 /* Yönetici: üye bazlı Spor Toto / kupon okuma (kurallar yalnız yöneticiye izin verir) */
 window.GA_ADM={live:true,
   members:function(){ return F().collection("members").get().then(function(qs){ return snapList(qs,function(d){ var x=d.data(); return {uid:d.id,ad:x.ad||"",uyeNo:x.uyeNo||"",email:x.email||"",status:x.status||""} }) }) },
-  toto:function(uid){ return F().collection("users").doc(uid).collection("toto").doc("all").get().then(function(s){ if(!s.exists) return null; var x=s.data(); if(typeof x.j==="string"){ try{ return JSON.parse(x.j) }catch(e){ return null } } return x }) },
-  coupons:function(uid){ return F().collection("users").doc(uid).collection("coupons").get().then(function(qs){ var o={}; qs.forEach(function(d){ var x=d.data(); if(typeof x.j==="string"){ try{ x=JSON.parse(x.j) }catch(e){ x={} } } o[d.id]=x }); return o }) }
+  toto:function(uid){ return F().collection("users").doc(uid).collection("toto").doc("all").get().then(function(s){ if(!s.exists) return null; var x=s.data(); if(typeof x.j==="string"){ try{ x=JSON.parse(x.j) }catch(e){ return null } } return uyeToto(x) }) },
+  coupons:function(uid){ return F().collection("users").doc(uid).collection("coupons").get().then(function(qs){ var o={}; qs.forEach(function(d){ var x=d.data(); if(typeof x.j==="string"){ try{ x=JSON.parse(x.j) }catch(e){ x={} } } if(uyeKupon(x)) o[d.id]=x }); return o }) }
 };
 })();
 </script>
@@ -6703,7 +6706,7 @@ function gkTabPicks(P,keys){ const out=[]; for(const m of P){ let b=null; for(co
 // Yalnız o an BAŞLAMAMIŞ bugünkü maçlarla, varsayılan kurallarla (5 maç, maç başı en az 1,30, toplam en az 3, maç tekrarı yok) kurulur. Uygulama o gün açıldığında kayıt yapılır.
 const GK_STAKE=500; let couponsLoaded=false, gkAutoT=null, gkAutoDone="";
 function gkAutoKick(){ clearTimeout(gkAutoT); gkAutoT=setTimeout(()=>{ gkAutoSave().catch(()=>{}) },4000) }
-async function gkAutoSave(){ if(!db||!couponsLoaded||!matches.length) return; const day=isoD(new Date()); if(gkAutoDone===day) return;
+async function gkAutoSave(){ if(!gaAdmin()||!db||!couponsLoaded||!matches.length) return; const day=isoD(new Date()); if(gkAutoDone===day) return;
   if(Object.values(coupons).some(c=>c.auto==="gk"&&c.gk&&c.gk.day===day)){ gkAutoDone=day; return }
   const sv=[gkDay,gkN,gkMin,gkUniq]; gkDay=0; gkN=5; gkMin=1.30; gkUniq=true; let docs=[];
   try{ const P=gkPool(); if(P.length<GK_MINN) return;
@@ -10544,7 +10547,7 @@ function renderAyarlar(){
      link(SI.doc,"Sorumlu Oyun","",'data-legal="sorumlu"')+
      link(SI.doc,"Sorumluluk Reddi","",'data-legal="sorumluluk"'))}
    <div class="grpt">HAKKINDA</div>
-   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v234 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
+   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v235 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
    <div class="ay-end">GÜÇLÜ ANALİZ · 1 · X · 2</div>`;
   const O=$("ay-out");
   O.querySelectorAll("[data-sw]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.sw, on=b.getAttribute("aria-checked")!=="true"; b.setAttribute("aria-checked",on);
