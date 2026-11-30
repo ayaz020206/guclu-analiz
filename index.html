@@ -5597,7 +5597,8 @@ function gaOAHTML(){ const N=matches.length, P=PLAYED.length; if(!N) return "";
   return `<button class="gaoa" data-go="tablo"><span class="gaoa-t"><small>ORAN ARŞİVİ</small><b>${N.toLocaleString("tr-TR")} maçlık veri havuzu</b><span>${P.toLocaleString("tr-TR")} maçın sonucu, açılış oranları ve ${ligs.toLocaleString("tr-TR")} lig · ${months} ay${live?` · ${live.toLocaleString("tr-TR")} maçta güncel oran kaydı`:""}</span></span>
     <span class="gaoa-c" aria-hidden="true">${wk.map(v=>`<i style="height:${Math.max(6,Math.round(v/mx*100))}%"></i>`).join("")}</span><span class="gaoa-l">Son 8 haftada sonuçlanan maçlar · Arşive git ›</span></button>` }
 // alt sonuç bandı (yalnız kayıtlı gerçek sonuçlar)
-function gaTicker(){ let t=$("gatick"); if(!t){ t=document.createElement("div"); t.id="gatick"; t.setAttribute("aria-label","Son maç sonuçları"); document.body.appendChild(t) }
+function gaTicker(){ const old=$("gatick"); if(old) old.remove(); document.body.classList.remove("has-tick"); return; // v234: alttaki kayan sonuç şeridi kaldırıldı
+  let t=$("gatick"); if(!t){ t=document.createElement("div"); t.id="gatick"; t.setAttribute("aria-label","Son maç sonuçları"); document.body.appendChild(t) }
   const cut=isoD(new Date(Date.now()-2*864e5)); const L=PLAYED.filter(m=>m.tarih>=cut).sort((a,b)=>(b.tarih+b.saat).localeCompare(a.tarih+a.saat)).slice(0,40);
   if(!L.length){ const up=matches.filter(m=>!m.o&&!m.ert&&m.tarih>=isoD(new Date())).sort((a,b)=>(a.tarih+a.saat).localeCompare(b.tarih+b.saat)).slice(0,25);
     t.innerHTML=up.length?`<span class="gt-l">PROGRAM</span><div class="gt-w"><div class="gt-r">${[...up,...up].map(m=>`<span>${esc(m.saat)} <b>${esc(m.ev)}</b> – <b>${esc(m.dep)}</b></span>`).join("<i>•</i>")}</div></div>`:`<span class="gt-l">SONUÇ</span><div class="gt-w"><span class="gt-e">Kayıtlı yeni sonuç yok</span></div>`; }
@@ -7269,8 +7270,8 @@ function l3Low(){ try{ const c=document.createElement("canvas"), g=c.getContext(
 function lotoDrawHTML(G,last){ if(!last) return "";
   const ex=G.ex.filter(e=>last[e[0]]!=null).map(e=>({n:last[e[0]],lab:e[1]})), main=last.n.slice(0,G.pick?22:G.k);
   const tray=`<div class="l3-tray">${main.map((n,i)=>`<span class="l3b" style="--c:${(()=>{ const P=L3_COL[lotoG]||L3_COL.csl; return P[i%P.length] })()}">${n}</span>`).join("")}${ex.map(e=>`<span class="l3b ex" title="${esc(e.lab)}">${e.n}<i>${esc(e.lab)}</i></span>`).join("")}</div>`;
-  return `<div class="card l3card" id="l3card"><div class="l3h"><div><b>Son çekiliş · ${dshort(last.d)}${last.no?` · ${last.no}. çekiliş`:""}</b><small>Kayıtlı sonuçtan canlandırma · gerçek çekiliş sırası kayıtta olmadığından toplar küçükten büyüğe çıkar</small></div></div>
-   <div class="l3st" id="l3st"><canvas id="l3cv" aria-label="Çekiliş makinesi canlandırması: ${main.join(", ")}" role="img"></canvas></div>
+  return `<div class="card l3card" id="l3card"><div class="l3h"><div><b>Son çekiliş · ${dshort(last.d)}${last.no?` · ${last.no}. çekiliş`:""}</b><small>Kayıtlı sonuç · toplar küçükten büyüğe dizilidir</small></div></div>
+   <div class="l3st" id="l3st" hidden><canvas id="l3cv" aria-label="Çekiliş makinesi canlandırması: ${main.join(", ")}" role="img"></canvas></div>
    <div class="l3out" id="l3out">${tray}</div></div>` }
 function l3Dispose(){ if(!L3) return; L3.dead=true; cancelAnimationFrame(L3.raf); try{ L3.off&&L3.off(); L3.ren.dispose(); L3.scene.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ for(const k of ["map","roughnessMap","bumpMap"]) if(m[k]) m[k].dispose(); m.dispose() }) } }); L3.env&&L3.env.dispose() }catch(e){} L3=null }
 function l3LoadLib(){ if(l3Load) return l3Load; l3Load=import(L3D_SRC).catch(e=>{ l3Load=null; throw new Error("3B kütüphanesi indirilemedi (internet?)") }); return l3Load }
@@ -7287,6 +7288,7 @@ async function lotoDrawInit(G,last){ l3Dispose(); const card=$("l3card"); if(!ca
   const st=$("l3st"), out=$("l3out"), trayEls=()=>out.querySelectorAll(".l3b");
   const flat=why=>{ l3Dispose(); st.hidden=true; card.classList.add("flat"); trayEls().forEach((b,i)=>{ b.style.animationDelay=(l3Reduce()?0:i*0.3)+"s"; b.classList.add("in") });
     if(why&&!out.querySelector(".l3why")){ const n=document.createElement("p"); n.className="note l3why"; n.textContent="Basit görünüm: "+why+"."; out.appendChild(n) } };
+  flat(""); return; // v234: 3B küre makinesi kapatıldı (hız için); yalnız sabit toplar gösterilir, 3B kütüphanesi indirilmez
   const low=l3Low(); if(low){ flat(low); return }
   // kart ekrana gelmeden 3B kütüphanesi indirilmez, makine kurulmaz
   await new Promise(ok=>{ const o=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)){ o.disconnect(); ok() } },{rootMargin:"200px"}); o.observe(card) });
@@ -10495,8 +10497,7 @@ function renderAyarlar(){
      row(SI.star,"Bugünün öne çıkanları","En çok eşleşen alarmlı maçlar",sw("hHl",c.hHl,"Öne çıkanlar"))+
      row(SI.kpi,"Oran Arşivi özeti","Arşivdeki maç ve skor sayıları",sw("hOa",c.hOa,"Oran Arşivi özeti"))+
      row(SI.money,"Kupon özeti","Kuponlarının kısa durumu",sw("hKupon",c.hKupon,"Kupon özeti"))+
-     row(SI.note,"Hatırlatıcılar","Eksik skor ve yedek uyarıları",sw("hNotes",c.hNotes,"Hatırlatıcılar"))+
-     row(SI.clock,"Alt sonuç bandı","Son kayıtlı maç sonuçları ekranın altında kayar",sw("hTick",c.hTick,"Sonuç bandı")))}
+     row(SI.note,"Hatırlatıcılar","Eksik skor ve yedek uyarıları",sw("hNotes",c.hNotes,"Hatırlatıcılar")))}
    <div class="grpt">HIZLI ERİŞİM</div>
    <div class="slist"><div class="srow stack"><span class="sic">${SI.star}</span><span class="stx"><b>Favori sayfalar</b><small>Ana sayfada ve menüde ★ ile görünür · ${fav.length}/12 seçili</small></span></div>
     <div class="favg">${favAll.map(([k,n])=>`<button class="favb" data-fav="${k}" aria-pressed="${fav.includes(k)}"><span class="ic">${TILE_ICON[k]||TILE_ICON.tablo}</span><span>${esc(n)}</span></button>`).join("")}</div></div>
@@ -10543,7 +10544,7 @@ function renderAyarlar(){
      link(SI.doc,"Sorumlu Oyun","",'data-legal="sorumlu"')+
      link(SI.doc,"Sorumluluk Reddi","",'data-legal="sorumluluk"'))}
    <div class="grpt">HAKKINDA</div>
-   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v232 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
+   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v234 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
    <div class="ay-end">GÜÇLÜ ANALİZ · 1 · X · 2</div>`;
   const O=$("ay-out");
   O.querySelectorAll("[data-sw]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.sw, on=b.getAttribute("aria-checked")!=="true"; b.setAttribute("aria-checked",on);
