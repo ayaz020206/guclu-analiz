@@ -840,6 +840,7 @@ window.GA_ADM={live:true,
 #p-canli .cl-tr.lose b{color:#818B9D;background:transparent}
 #p-canli .cl-late{font-size:10.5px;padding-left:35px}
 #p-canli .cl-more{border:1px solid rgba(212,175,86,.3);background:#10151E;color:#E4C36F;border-radius:14px}
+.eslbox{margin-top:10px;flex:0 0 100%}.eslbox .lb{display:block;width:auto;max-width:none;white-space:nowrap;margin:0 0 6px}
 </style>
 </head><body>
 <title>Güçlü Analiz · Futbol veri analizi</title>
@@ -3602,6 +3603,7 @@ d.addEventListener("click",rm);setTimeout(rm,1400)})()</script>
       <div><label class="lb" for="tm-conf">Güven</label><select id="tm-conf"><option value="">Tümü</option><option>Yüksek</option><option>Orta</option><option>Düşük</option></select></div>
       <div><label class="lb" for="tm-q">Takım</label><input id="tm-q" type="search" placeholder="Ara" autocomplete="off"></div>
     </div>
+    <div id="tm-esl"></div>
     <details class="how"><summary>Tahminler nasıl hesaplanıyor?</summary><p class="note" id="tm-info"></p></details>
   </div>
   <div class="countline" id="tm-count"></div>
@@ -5968,7 +5970,7 @@ function renderHome0(){
   // --- öne çıkanlar (gerçek veri, 1,50+) ---
   { const hm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"), t2=isoD(new Date(now.getTime()+86400000));
     const pool=matches.filter(m=>!m.o&&!m.ert&&((m.tarih===today&&m.saat>hm)||m.tarih===t2));
-    const hkey=PLAYED.length+"|"+today+"|"+hm.slice(0,2); let C=null;
+    const hkey=PLAYED.length+"|"+today+"|"+hm.slice(0,2)+"|"+eslVal(); let C=null;
     if(renderHome._k===hkey) C=renderHome._C.slice();
     else { $("h-hl").innerHTML=`<div class="sec-h hsec"><h2>Bugünün öne çıkanları</h2></div><div class="card" style="padding:12px"><p class="note" style="margin:0">Hesaplanıyor…</p></div>`;
       if(renderHome._busy!==hkey){ renderHome._busy=hkey; const todo=pool.slice(), C0=[];
@@ -6081,7 +6083,7 @@ $("rp-date").addEventListener("change",renderRapor);
 $("rp-prev").addEventListener("click",()=>{shiftRp(-1)}); $("rp-next").addEventListener("click",()=>{shiftRp(1)});
 function isoD(d){return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
 function shiftRp(dir){ const d=new Date(($("rp-date").value||isoD(new Date()))+"T12:00:00"); d.setDate(d.getDate()+dir*(rpMode==="gun"?1:7)); $("rp-date").value=isoD(d); renderRapor() }
-function simBefore(m,keys,minN){ let last=null; for(const t of [0,0.01,0.02]){ const a=similarOf(m,keys,t,PLAYED); if(!a) return null; last=a.filter(h=>h.tarih<m.tarih); if(last.length>=minN) break } return last }
+function simBefore(m,keys,minN){ let last=null; for(const t of eslTL()){ const a=similarOf(m,keys,t,PLAYED); if(!a) return null; last=a.filter(h=>h.tarih<m.tarih); if(last.length>=minN) break } return last }
 function sysHit(m,hist){ const r=predict(m,true); if(!r.head||r.conf==="Düşük") return null; const w=win(r.head.key,m); return w==null?null:{hit:w,s:{key:r.head.key,rate:r.head.rate}} }
 function renderRapor(){
   if($("p-rapor").hidden) return;
@@ -6303,13 +6305,27 @@ function getSim(m,c){
   return last;
 }
 const tolName=t=>t==null?"–":t===0?"birebir":"±"+t.toFixed(2).replace(".",",");
+// v236: oran eşleştirme seçimi — "oto" (birebir → ±0,01 → ±0,02, eski davranış) ya da tek sabit pay; hiçbiri ±0,02'yi geçmez
+const ESL_OPTS=[["oto","Otomatik"],["0","Birebir"],["0.01","±0,01"],["0.02","±0,02"]];
+function eslVal(){ const v=String(CFG().esl); return v==="0"||v==="0.01"||v==="0.02"?v:"oto" }
+const eslTL=()=>eslVal()==="oto"?[0,0.01,0.02]:[+eslVal()];
+const eslPay=()=>eslVal()==="oto"?0.02:+eslVal();           // tek oran geçmişinde kullanılan pay
+const eslTxt=()=>tolName(eslPay());
+const eslSeg=()=>`<div class="eslbox"><span class="lb">Oran eşleştirme</span><div class="seg sseg" role="group" aria-label="Oran eşleştirme">${ESL_OPTS.map(([v,l])=>`<button type="button" data-esl="${v}" aria-pressed="${v===eslVal()}">${l}</button>`).join("")}</div>${eslVal()==="0"?'<p class="note" style="margin:6px 0 0">Birebirde benzer maç çoğu zaman bulunmaz ya da çok az olur; o zaman tahmin açılış oranından yapılır.</p>':""}</div>`;
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-esl]"); if(!b) return; const v=b.dataset.esl; if(v===eslVal()) return;
+  const inPop=b.closest("#popup"), pid=inPop&&inPop.dataset.pred_;
+  saveCfg({esl:v},"Oran eşleştirme: "+ESL_OPTS.find(o=>o[0]===v)[1]);   // ayar hemen uygulanır, kayıt arkada sürer
+  if(pid) openPredict(pid);
+  if(!$("p-tahmin").hidden) renderTahmin();
+  if(!$("p-home").hidden) renderHome();
+});
 
 // ---------- tahmin motoru ----------
 const MIN_S=8; // v103: kullanıcı kararı — 8 maçtan az benzer maçla hesaplanan yüzde gösterilmez / kullanılmaz
 const PC={keys:["ms1","msx","ms2"],tol:-1,minN:30,thr:60};
-const CFG_DEF={start:"home",font:"n",anim:true,hKpi:true,hHl:true,hNotes:true,hKupon:true,minN:8,thr:60,hiN:30,hiR:70,alG:{iyms:true,ms:true,iy:true},alLvl:0.02,alMin:8,alPop:true,stake:"",mbs:true,idle:30,hShow:true,hOa:true,hTick:true,dens:"n"};
+const CFG_DEF={esl:"oto",start:"home",font:"n",anim:true,hKpi:true,hHl:true,hNotes:true,hKupon:true,minN:8,thr:60,hiN:30,hiR:70,alG:{iyms:true,ms:true,iy:true},alLvl:0.02,alMin:8,alPop:true,stake:"",mbs:true,idle:30,hShow:true,hOa:true,hTick:true,dens:"n"};
 function CFG(){ const c=Object.assign({},CFG_DEF,(typeof profile!=="undefined"&&profile&&profile.cfg)||{}); c.alG=Object.assign({},CFG_DEF.alG,c.alG||{}); c.minN=Math.max(MIN_S,+c.minN||0); c.alMin=Math.max(MIN_S,+c.alMin||0); c.hiN=Math.max(30,+c.hiN||0); return c }
-function applyCfg(){ const c=CFG(); PC.minN=c.minN; PC.thr=c.thr; predCache=null;
+function applyCfg(){ const c=CFG(); PC.minN=c.minN; PC.thr=c.thr; predCache=null; PF_BT=null;
   const r=document.documentElement; r.dataset.font=c.font; r.classList.toggle("noanim",!c.anim);
   try{ localStorage.setItem("oa_ui",JSON.stringify({font:c.font,anim:c.anim})) }catch(e){}
   [["h-kpi","hKpi"],["h-hl","hHl"],["h-cards","hNotes"],["h-kupon","hKupon"],["h-show","hShow"],["h-oa","hOa"]].forEach(([id,k])=>{ const e=$(id); if(e) e.classList.toggle("off",!c[k]) });
@@ -6372,7 +6388,7 @@ function baseRates0(){ const K=marketKeys(), w={}, n={};
 // benzer maçlar: MS, İY ve İY/MS gruplarının her biri kendi içinde tüm oranları birlikte, kademeli (birebir → ±0,01 → ±0,02)
 function archiveOf(m,before){ const groups=[], seen=new Map(), mn=CFG().minN;
   for(const g of ["iyms","ms","iy"]){ let last=null, tol=null;
-    for(const t of [0,0.01,0.02]){ let a=similarOf(m,AGRP[g],t,PLAYED); if(!a) break; if(before) a=a.filter(h=>h.tarih<m.tarih); last=a; tol=t; if(a.length>=mn) break }
+    for(const t of eslTL()){ let a=similarOf(m,AGRP[g],t,PLAYED); if(!a) break; if(before) a=a.filter(h=>h.tarih<m.tarih); last=a; tol=t; if(a.length>=mn) break }
     if(last&&last.length){ groups.push({g,tol,n:last.length}); for(const h of last) seen.set(h.id,h) } }
   return {groups,sim:[...seen.values()]} }
 // v102: Tahmin Merkezi'nde yalnız bu bahisler (kullanıcı talimatı)
@@ -6409,7 +6425,7 @@ function makeComment(r){
   if(pm&&P){ const fav=P.ms1>P.ms2+0.15?"ev sahibi favori":P.ms2>P.ms1+0.15?"deplasman favori":"taraflar dengeli";
     const g=pm.lh+pm.la; out.push(`Açılış oranlarına göre ${fav}; beklenen gol ${pm.lh.toFixed(1).replace(".",",")} – ${pm.la.toFixed(1).replace(".",",")} (toplam ${g.toFixed(1).replace(".",",")}, ${g>=3?"gollü":g<=2.2?"az gollü":"ortalama"} bir maç), ilk yarı beklentisi ${(pm.lh1+pm.la1).toFixed(1).replace(".",",")} gol.`) }
   if(r.groups&&r.groups.length) out.push(`Arşivde ${r.groups.map(x=>`${GRP_NAME[x.g]||x.g} ${tolName(x.tol)} ${x.n} maç`).join(", ")} benzer maç var${r.useA?"; bu maçların sonuçları tahmine katıldı":`; ${CFG().minN} maçın altında olduğu için tahmine katılmadı`}.`);
-  else out.push("Arşivde MS, İY ya da İY/MS oranlarına ±0,02 içinde benzeyen maç henüz yok; tahmin açılış oranı modelinden.");
+  else out.push(`Arşivde MS, İY ya da İY/MS ${eslPay()?"oranlarına "+eslTxt()+" içinde benzeyen":"oranları birebir aynı olan"} maç henüz yok; tahmin açılış oranı modelinden.`);
   if(r.picks&&r.picks.length) out.push(`Bu maçı sıradan bir maçtan en çok ayıran: ${r.picks.slice(0,3).map(x=>`${pickName(x.k)} %${Math.round(x.p*100)} (genelde %${Math.round(x.b*100)})`).join(", ")}.`);
   else out.push(`Eşiği (%${CFG().thr}) geçen ve normalden belirgin şekilde ayrışan bir bahis yok; bu maç için güçlü tahmin çıkmıyor.`);
   return out.join(" ");
@@ -6430,21 +6446,21 @@ let GVI={n:-1};
 function gvIndex(){ if(GVI.n===PLAYED.length) return GVI; const I={n:PLAYED.length,k:{}};
   for(const k of GV_BKEYS){ const M=new Map(); for(const h of PLAYED){ const v=h[k]; if(v==null) continue; const r=win(k,h); if(r==null) continue; const c=Math.round(v*100); let e=M.get(c); if(!e){ e={n:0,w:0}; M.set(c,e) } e.n++; if(r) e.w++ } I.k[k]=M }
   GVI=I; return I }
-function gvOdd(k,odd){ const M=gvIndex().k[k]; if(!M||odd==null) return {n:0,w:0}; const c=Math.round(odd*100); let n=0,w=0; for(let x=c-2;x<=c+2;x++){ const e=M.get(x); if(e){ n+=e.n; w+=e.w } } return {n,w} }
+function gvOdd(k,odd){ const M=gvIndex().k[k]; if(!M||odd==null) return {n:0,w:0}; const c=Math.round(odd*100), d=Math.round(eslPay()*100); let n=0,w=0; for(let x=c-d;x<=c+d;x++){ const e=M.get(x); if(e){ n+=e.n; w+=e.w } } return {n,w} }
 // bültende oranı olmayan yarı KG bahisleri: KG Var oranı aynı (±0,02) açılan maçlarda ne oldu?
-function gvCond(xk,m){ const v=m.kg_var; if(v==null||!SIDX.kg_var) return {n:0,w:0}; const c=Math.round(v*100); let n=0,w=0;
-  for(let x=c-2;x<=c+2;x++){ const a=SIDX.kg_var.get(x); if(a) for(const h of a){ if(h.id===m.id) continue; const r=win(xk,h); if(r==null) continue; n++; if(r) w++ } } return {n,w} }
+function gvCond(xk,m){ const v=m.kg_var; if(v==null||!SIDX.kg_var) return {n:0,w:0}; const c=Math.round(v*100), d=Math.round(eslPay()*100); let n=0,w=0;
+  for(let x=c-d;x<=c+d;x++){ const a=SIDX.kg_var.get(x); if(a) for(const h of a){ if(h.id===m.id) continue; const r=win(xk,h); if(r==null) continue; n++; if(r) w++ } } return {n,w} }
 function wilson(w,n,z=1.645){ if(!n) return [0,0]; const p=w/n, d=1+z*z/n, c=p+z*z/(2*n), r=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n)); return [Math.max(0,(c-r)/d),Math.min(1,(c+r)/d)] }
 function gvConf(n){ return n>=100?{t:"Güçlü",c:"hi"}:n>=30?{t:"İyi",c:"ok"}:n>=10?{t:"Orta",c:"md"}:{t:"Zayıf",c:"lo"} }
 const pct0=v=>"%"+Math.round(v*100), pct1=v=>"%"+(Math.round(v*1000)/10).toString().replace(".",",");
 function gvStats(m){
-  if(m._gv&&m._gv.n===PLAYED.length) return m._gv;
+  if(m._gv&&m._gv.n===PLAYED.length&&m._gv.e===eslVal()) return m._gv;
   const A=archiveOf(m), sim=A.sim, S={};
   const keys=GV_BKEYS.filter(k=>m[k]!=null).concat(Object.keys(GV_X));
   for(const k of keys){ let n=0,w=0; for(const h of sim){ const r=win(k,h); if(r==null) continue; n++; if(r) w++ }
     const od=GV_X[k]?null:m[k]; S[k]={k,odd:od,be:od?1/od:null,sim:{n,w},hist:GV_X[k]?gvCond(k,m):gvOdd(k,od),cond:!!GV_X[k]} }
   const cnt=f=>{ const c={}; let t=0; for(const h of sim){ const v=h.o?f(h.o):null; if(v==null) continue; c[v]=(c[v]||0)+1; t++ } return {n:t,top:Object.entries(c).sort((a,b)=>b[1]-a[1])} };
-  m._gv={n:PLAYED.length,groups:A.groups,sim,simN:sim.length,S,sc:cnt(o=>o.h+"-"+o.a),isc:cnt(o=>o.iy!=null?o.ih+"-"+o.ia:null),im:cnt(o=>o.iy!=null?o.iyms.replace(/0/g,"X"):null)};
+  m._gv={n:PLAYED.length,e:eslVal(),groups:A.groups,sim,simN:sim.length,S,sc:cnt(o=>o.h+"-"+o.a),isc:cnt(o=>o.iy!=null?o.ih+"-"+o.ia:null),im:cnt(o=>o.iy!=null?o.iyms.replace(/0/g,"X"):null)};
   return m._gv }
 // seçim kuralı: oran ≥1,50 · iki kaynakta da gerçekleşme ≥ başa baş (1/oran) · yeterli örnek
 function gvPick(x){
@@ -6462,26 +6478,30 @@ function gvScore(m){ const G=gvStats(m); if(G.sc.n<MIN_S||!G.sc.top.length) retu
   const im=G.im.n?G.im.top[0]:null; return {s,c,n:G.sc.n,p:c/G.sc.n,fair:G.sc.n/c,alt:G.sc.top.slice(1,3),im,isc:G.isc.n?G.isc.top[0]:null} }
 // ---- kuralın geçmiş karnesi: son 45 gün, her maç yalnızca KENDİSİNDEN ÖNCEKİ maçlarla değerlendirilir ----
 let GVREC=null, gvRecBusy=false, gvRecWait=[];
+function gvRecOk(){ return !!(GVREC&&GVREC.n===PLAYED.length&&(GVREC.e||"oto")===eslVal()) }
 function gvRecord(cb){
-  if(!(GVREC&&GVREC.n===PLAYED.length)){ try{ const c=JSON.parse(localStorage.getItem("gvrec_v1")||"null"); if(c&&c.n===PLAYED.length&&c.d===isoD(new Date())) GVREC=c }catch(e){} }
-  if(GVREC&&GVREC.n===PLAYED.length){ cb&&cb(GVREC); return } if(cb) gvRecWait.push(cb); if(gvRecBusy) return; gvRecBusy=true;
+  const E=eslVal();
+  if(!gvRecOk()){ try{ const c=JSON.parse(localStorage.getItem("gvrec_v1")||"null"); if(c&&c.n===PLAYED.length&&(c.e||"oto")===E&&c.d===isoD(new Date())) GVREC=c }catch(e){} }
+  if(gvRecOk()){ cb&&cb(GVREC); return } if(cb) gvRecWait.push(cb); if(gvRecBusy) return; gvRecBusy=true;
   const from=isoD(new Date(Date.now()-90*86400000)), T={};
   for(const k of GV_BKEYS){ const M=new Map(); for(const h of PLAYED){ const v=h[k]; if(v==null) continue; const r=win(k,h); if(r==null) continue; const c=Math.round(v*100); let e=M.get(c); if(!e){ e=[]; M.set(c,e) } e.push(h.tarih,r?1:0) } T[k]=M }
   const L=PLAYED.filter(m=>m.tarih>=from); let i=0;
   const z=()=>({n:0,w:0,ret:0}), acc={all:z(),iyms:z()};
   const add=(a,p,m)=>{ const r=win(p.k,m); if(r==null) return; a.n++; if(r){ a.w++; a.ret+=p.odd } };
-  const step=()=>{ const t0=performance.now();
+  const D=Math.round(eslPay()*100);
+  const step=()=>{ if(eslVal()!==E){ gvRecBusy=false; gvRecord(); return }   // seçim değişti: baştan hesapla
+    const t0=performance.now();
     while(i<L.length&&performance.now()-t0<25){ const m=L[i++]; const sim=archiveOf(m,true).sim; let best=null, bestI=null;
       for(const k of GV_BKEYS){ const od=m[k]; if(od==null||od<GV_MIN_ODD) continue; const M=T[k], c=Math.round(od*100); let on=0,ow=0;
-        for(let x=c-2;x<=c+2;x++){ const e=M.get(x); if(e) for(let j=0;j<e.length;j+=2) if(e[j]<m.tarih){ on++; ow+=e[j+1] } }
+        for(let x=c-D;x<=c+D;x++){ const e=M.get(x); if(e) for(let j=0;j<e.length;j+=2) if(e[j]<m.tarih){ on++; ow+=e[j+1] } }
         let sn=0,sw=0; for(const h of sim){ const r=win(k,h); if(r==null) continue; sn++; if(r) sw++ }
         const p=gvPick({k,odd:od,be:1/od,hist:{n:on,w:ow},sim:{n:sn,w:sw}}); if(!p) continue;
         if(!best||p.score>best.score) best=p; if(/^iyms/.test(k)&&(!bestI||p.score>bestI.score)) bestI=p }
       if(best) add(acc.all,best,m); if(bestI) add(acc.iyms,bestI,m) }
-    if(i<L.length) setTimeout(step,0); else { GVREC=Object.assign({n:PLAYED.length,from,days:90,d:isoD(new Date())},acc); try{ localStorage.setItem("gvrec_v1",JSON.stringify(GVREC)) }catch(e){} gvRecBusy=false; const w=gvRecWait; gvRecWait=[]; w.forEach(f=>{ try{f(GVREC)}catch(e){} }) } };
+    if(i<L.length) setTimeout(step,0); else { GVREC=Object.assign({n:PLAYED.length,e:E,from,days:90,d:isoD(new Date())},acc); try{ localStorage.setItem("gvrec_v1",JSON.stringify(GVREC)) }catch(e){} gvRecBusy=false; const w=gvRecWait; gvRecWait=[]; w.forEach(f=>{ try{f(GVREC)}catch(e){} }) } };
   setTimeout(step,30) }
 // kural kendi geçmişinde kâr etmediyse öneri olarak gösterilmez (yanlış pozitif koruması)
-function gvGate(w){ if(!(GVREC&&GVREC.n===PLAYED.length)) return {s:"wait"}; const a=GVREC[w]; if(!a||a.n<30) return {s:"few",a}; return {s:(a.ret-a.n)>=0?"on":"off",a} }
+function gvGate(w){ if(!gvRecOk()) return {s:"wait"}; const a=GVREC[w]; if(!a||a.n<30) return {s:"few",a}; return {s:(a.ret-a.n)>=0?"on":"off",a} }
 function gvGateMsg(g,what){ if(g.s==="wait") return `<p class="note" style="margin:0">${what} geçmişte test ediliyor… (birkaç saniye)</p>`;
   if(g.s==="few") return `<div class="gvoff"><b>${what} için yeterli geçmiş yok</b><span>Son 90 günde ${g.a?g.a.n:0} seçim üretti; 30 seçim olmadan güvenilir sayılmaz. Adaylar yalnız bilgi amaçlı.</span></div>`;
   const net=g.a.ret-g.a.n; return `<div class="gvoff"><b>Öneri gösterilmiyor</b><span>${what} son 90 günde, geleceği bilmeden test edildiğinde <b>${g.a.n} seçimde ${pct0(g.a.w/g.a.n)}</b> tuttu ve 1'er birim oynansa <b>${net.toFixed(1).replace(".",",")} birim</b> (${(net/g.a.n*100).toFixed(0)}%) kaybettirdi. Kaybettiren kural öneri sayılmaz.</span></div>` }
@@ -6517,8 +6537,8 @@ function gvDetail(m,k){
     :`<div class="gvv no">${!s.n||s.n<GV_SIM_N?"Benzer maç örneği az; karar verilemez.":o.n<GV_NEED(k)?"Bu oranla oynanmış maç sayısı az.":"Gerçekleşme başa baş noktasının altında — oran bunu zaten fiyatlıyor."}</div>`;
   const R=(p,n,w,t,sub,cf)=>n&&n<MIN_S?`<div class="gvr2"><div class="gvr na">–</div><div class="gvrt"><b>${t}</b><small>Yalnız ${n} maç — ${MIN_S}'den az, yüzde gösterilmiyor</small><small>${sub}</small></div></div>`:`<div class="gvr2">${n?`<div class="gvr">${ring(p,84,gvCol(p,be),be)}<span class="gvrv">${pct0(p)}</span></div>`:`<div class="gvr na">–</div>`}<div class="gvrt"><b>${t}</b><small>${n?`${n} maçın ${w}${trLoc(w)} geldi`:"maç yok"}${n?` · <span class="gvcf ${cf.c}">${cf.t}</span>`:""}</small><small>${sub}</small></div></div>`;
   return `<div class="gvd"><div class="gvdh"><b>${esc(gvName(k,m))}</b>${x.odd!=null?`<span class="gvodd">oran ${fmt(x.odd)} · başa baş ${pct1(be)}</span>`:`<span class="gvodd">bültende oranı yok</span>`}</div>
-    <div class="gvrings">${R(ro,o.n,o.w,x.cond?"KG Var oranı aynı açılan maçlar":"Bu oranla açılan maçlar",x.cond?`KG Var ${fmt(m.kg_var)} ±0,02`:`${esc(gvName(k,m))} oranı ${fmt(x.odd)} ±0,02`,cfo)}
-      ${R(rs,s.n,s.w,"Oranları benzeyen maçlar",G.groups.length?G.groups.map(g=>`${GRP_NAME[g.g]} ${tolName(g.tol)}`).join(" · "):"MS / İY / İY-MS ±0,02 içinde benzer maç yok",cfs)}</div>
+    <div class="gvrings">${R(ro,o.n,o.w,x.cond?"KG Var oranı aynı açılan maçlar":"Bu oranla açılan maçlar",x.cond?`KG Var ${fmt(m.kg_var)} ${eslTxt()}`:`${esc(gvName(k,m))} oranı ${fmt(x.odd)} ${eslTxt()}`,cfo)}
+      ${R(rs,s.n,s.w,"Oranları benzeyen maçlar",G.groups.length?G.groups.map(g=>`${GRP_NAME[g.g]} ${tolName(g.tol)}`).join(" · "):`MS / İY / İY-MS ${eslPay()?eslTxt()+" içinde benzer":"birebir aynı"} maç yok`,cfs)}</div>
     ${x.odd!=null&&oddsP(m,k)!=null?`<div class="gvv">Açılış oranının söylediği gerçek ihtimal (kâr payı ayıklanmış): <b>${pct0(oddsP(m,k))}</b></div>`:""}${verdict}${be!=null?`<p class="gvleg"><i></i> Halkadaki çizgi = başa baş (oranın kârlı olması için gereken gerçekleşme). Yeşil: üstünde, kırmızı: altında.</p>`:""}</div>` }
 function gvCardHTML(m,sel){
   const G=gvStats(m);
@@ -6538,13 +6558,14 @@ function fillSel(id,vals,first,fmtv){ const s=$(id),v=s.value; s.innerHTML=`<opt
 const PF_NAME={kg:"Karşılıklı gol var",au:"2,5 · 3,5 · 4,5 gol alt/üst",iy:"İlk yarı alt/üst",tg:"Gol aralığı (2-3 · 4-6 · 6+)",yr:"Yarı golleri"};
 const PFILT={kg:k=>k==="kg_var",au:k=>/^(au25|au35|x:au45)/.test(k),iy:k=>/^(x:iy05|iy15|x:iy25)/.test(k),tg:k=>/^(tg23|x:tg46|tg6)$/.test(k),yr:k=>/^(x:hyg|x:ecy|x:eiyg|x:diyg)/.test(k)};
 let predBusy=false;
-function allPredsAsync(cb){ if(predCache) return cb(predCache); if(predBusy) return; predBusy=true; const today=isoD(new Date()), U=matches.filter(m=>!m.o&&!m.ert&&m.tarih>=today), out=[]; let i=0;
-  const step=()=>{ const t0=performance.now(); while(i<U.length&&performance.now()-t0<25) out.push(predict(U[i++])); if(i<U.length){ const e=$("tm-count"); if(e) e.innerHTML=`Tahminler hesaplanıyor… ${i}/${U.length}`; setTimeout(step,0) } else { predCache=out; predBusy=false; cb(out) } }; setTimeout(step,20) }
+function allPredsAsync(cb){ if(predCache) return cb(predCache); if(predBusy) return; predBusy=true; const today=isoD(new Date()), U=matches.filter(m=>!m.o&&!m.ert&&m.tarih>=today), out=[]; let i=0; const E=eslVal();
+  const step=()=>{ if(eslVal()!==E){ predBusy=false; allPredsAsync(cb); return } const t0=performance.now(); while(i<U.length&&performance.now()-t0<25) out.push(predict(U[i++])); if(i<U.length){ const e=$("tm-count"); if(e) e.innerHTML=`Tahminler hesaplanıyor… ${i}/${U.length}`; setTimeout(step,0) } else { predCache=out; predBusy=false; cb(out) } }; setTimeout(step,20) }
 function renderTahmin(){
   if($("p-tahmin").hidden) return;
+  $("tm-esl").innerHTML=eslSeg();
   if(!predCache){ $("tm-list").innerHTML=""; $("tm-count").innerHTML="Tahminler hesaplanıyor…"; allPredsAsync(()=>renderTahmin()); return }
   const P=allPreds(), c=CFG();
-  $("tm-info").innerHTML=`Tahmin Merkezi yalnız şu bahislere bakar: KG Var · 2,5 / 3,5 / 4,5 alt/üst · ilk yarı alt/üst · 2-3 / 4-6 / 6+ gol · iki yarıda gol · en çok gol olan yarı · takımların iki yarıda gol atması. Her biri için açılış oranlarından ilk yarı / ikinci yarı gol modeli + arşivdeki benzer maçlar (MS, İY, İY/MS oranları <b>birlikte</b>, kademeli birebir → ±0,01 → en fazla ±0,02). Öneri: en az %${c.thr} ihtimal ve o bahsin <b>normal oranından belirgin yüksek</b> olması. Maça dokun; tüm bahislerin tahmin tablosu açılır.`;
+  $("tm-info").innerHTML=`Tahmin Merkezi yalnız şu bahislere bakar: KG Var · 2,5 / 3,5 / 4,5 alt/üst · ilk yarı alt/üst · 2-3 / 4-6 / 6+ gol · iki yarıda gol · en çok gol olan yarı · takımların iki yarıda gol atması. Her biri için açılış oranlarından ilk yarı / ikinci yarı gol modeli + arşivdeki benzer maçlar (MS, İY, İY/MS oranları <b>birlikte</b>, ${eslVal()==="oto"?"kademeli birebir → ±0,01 → en fazla ±0,02":"seçtiğin eşleştirme: "+eslTxt()}). Öneri: en az %${c.thr} ihtimal ve o bahsin <b>normal oranından belirgin yüksek</b> olması. Maça dokun; tüm bahislerin tahmin tablosu açılır.`;
   fillSel("tm-day",[...new Set(P.map(r=>r.m.tarih))].sort(),"Tüm günler",dshort);
   fillSel("tm-lig",[...new Set(P.map(r=>r.m.lig).filter(Boolean))].sort(),"Tüm ligler");
   const day=$("tm-day").value, lig=$("tm-lig").value, cf=$("tm-conf").value, sec=$("tm-sec").value, srt=$("tm-sort").value, q=$("tm-q").value.trim().toLocaleUpperCase("tr");
@@ -6583,6 +6604,7 @@ function openPredict(id){
    <div class="sh-body">
      <div class="odds">${["ms1","msx","ms2","iy1","iyx","iy2","au25_alt","au25_ust","kg_var","kg_yok"].map(odd).join("")}</div>
      ${predCardHTML(m)}
+     ${eslSeg()}
      ${gvCardHTML(m,gvSel)}
      <details class="dmore"><summary>Oran modeli tahmini ve tüm bahis tablosu</summary>
      <div class="pbox"><div class="pbh"><span>Öne çıkan tahmin</span><span class="conf ${confCls(r.conf)}">${r.conf} güven</span></div>
@@ -6609,6 +6631,7 @@ function openPredict(id){
   $("pp-score").addEventListener("click",()=>openScore(m.id));
   const ad=$("pp-add"); if(ad) ad.addEventListener("click",()=>{ const i=draft.findIndex(d=>d.id===m.id); const k=ad.dataset.k, it={id:m.id,pid:m.pid,key:k,odd:m[k]}; if(i>=0) draft[i]=it; else draft.push(it); saveDraft(); ad.disabled=true; ad.textContent="Kuponda" });
   gvBind(m,$("popup"));
+  $("popup").dataset.pred_=m.id;
 }
 
 // ---------- %70 ÜZERİ: bülten açılış oranından (kâr payı ayıklanmış) ihtimali %70'i geçen seçimler ----------
@@ -9685,7 +9708,7 @@ function imGrid(m,sel){
   return `<div class="img2">${IM_OPTS.map(o=>{ const k=imKey(o), v=m[k]; const st=v!=null?imCount(k,v,0.02):{n:0,w:0}; const res=m.o&&m.o.iy!=null&&m.o.iyms===k.slice(4,5)+"/"+k.slice(5);
     const r=st.n?st.w/st.n:0, good=v!=null&&st.n>=50&&r>=1/v;
     return `<div class="imcell"><small class="iml">${imLab(o)}</small><button class="imc${sel===o?" sel":""}${res?" hit":""}${good?" val":""}${pk.has(k)?" pk":""}" ${v!=null?`data-imgo="${o}|${v}"`:"disabled"}><b>${v!=null?fmt(v):"–"}</b><small class="imst">${st.n>=MIN_S?`<span>${st.n} maç</span><span class="${st.w?"g":"z"}">%${Math.round(r*100)} geldi</span>`:st.n?`<span class="na">${st.n} maç · az</span>`:`<span class="na">arşivde yok</span>`}</small></button></div>` }).join("")}</div>` }
-function imScen(m){ const G=gvStats(m); if(!G.simN) return `<p class="imscn none">Oranları benzeyen (±0,02) oynanmış maç yok — senaryo çıkarılamaz.</p>`;
+function imScen(m){ const G=gvStats(m); if(!G.simN) return `<p class="imscn none">Oranları ${eslPay()?"benzeyen ("+eslTxt()+")":"birebir aynı olan"} oynanmış maç yok — senaryo çıkarılamaz.</p>`;
   const t=(x,n)=>x.n?x.top.slice(0,n).map(([k,c])=>`<b>${esc(k)}</b> ${c}/${x.n}`).join(" · "):"–";
   return `<p class="imscn"><span>${G.simN} benzer maç${G.simN<10?' <i class="gvcf lo">örnek az</i>':""}</span><span>İY/MS: ${t(G.im,2)}</span><span>Skor: ${t(G.sc,2)}</span><span>İY skoru: ${t(G.isc,1)}</span></p>` }
 // ---- v120: İY/MS merkezi — oran listeden seçilir, bu oranla açılan maçlarda hangi bahisler ne sıklıkla geldi ----
@@ -10509,8 +10532,8 @@ function renderAyarlar(){
      row(SI.pct,"Tahmin eşiği","İki seçenekli bahislerde en az bu ihtimal (3 seçenekli −10, İY/MS −22 puan)",stp("thr",c.thr,50,90,5,"%"))+
      row(SI.shield,"Yüksek güven","En az maç sayısı",stp("hiN",c.hiN,5,50,1))+
      row(SI.shield,"Yüksek güven","En az isabet oranı",stp("hiR",c.hiR,60,95,5,"%"))+
-     (ADM?row(SI.lock,"Oran benzerliği","Kademeli: birebir → ±0,01 → en fazla ±0,02",`<span class="fixed">Sabit</span>`):""),
-     ADM?"Oran benzerliği yöntemin temel kuralıdır; hiçbir ayarla ±0,02'nin dışına çıkılmaz ve lig ağırlığı kullanılmaz.":"")}
+     row(SI.ruler,"Oran eşleştirme","Otomatik: birebir → ±0,01 → ±0,02. Diğerleri yalnız seçtiğin payı kullanır",seg("esl",ESL_OPTS,eslVal()),"stack"),
+     ADM?"Hiçbir seçimde ±0,02'nin dışına çıkılmaz ve lig ağırlığı kullanılmaz.":"")}
    ${grp("EŞLEŞME ALARMI",
      row(SI.layers,"İY/MS 9 oran","Dokuz İY/MS oranı birlikte",sw("al_iyms",c.alG.iyms,"İY/MS alarmı"))+
      row(SI.layers,"MS 1-X-2","Maç sonucu üç oranı birlikte",sw("al_ms",c.alG.ms,"MS alarmı"))+
@@ -10547,7 +10570,7 @@ function renderAyarlar(){
      link(SI.doc,"Sorumlu Oyun","",'data-legal="sorumlu"')+
      link(SI.doc,"Sorumluluk Reddi","",'data-legal="sorumluluk"'))}
    <div class="grpt">HAKKINDA</div>
-   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v235 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
+   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v236 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
    <div class="ay-end">GÜÇLÜ ANALİZ · 1 · X · 2</div>`;
   const O=$("ay-out");
   O.querySelectorAll("[data-sw]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.sw, on=b.getAttribute("aria-checked")!=="true"; b.setAttribute("aria-checked",on);
