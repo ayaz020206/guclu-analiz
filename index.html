@@ -8749,7 +8749,7 @@ function ttHaftaHTML(W,ids){
   { const SA=S4[0]; h+=bans+glBoardHTML(W,S)+`<div class="pg-list">${rows.map((r,i)=>{ const t=r.t, m=r.m, d=t.tarih||(m&&m.tarih), sa=t.saat||(m&&m.saat)||"", A=r.A, real=r.res?RES_I[r.res]:null;
       const pv=lock?null:pm==="oyn"&&t.oyn&&t.oyn["1"]!=null?[t.oyn["1"],t.oyn.x,t.oyn["2"]].map(v=>+v/100):A?A.p:null, top=pv?[0,1,2].sort((a,b)=>pv[b]-pv[a])[0]:-1;
       const qv=A&&ttOynQ(t), dvj=j=>qv&&A.p[j]/qv[j]>=1.5, sel=SA[i]||[];
-      return `<article class="pg-m${real!=null?(sel.includes(real)?" ok":" bad"):""}"><span class="pg-n">${t.no}</span><div class="pg-i"><span class="nt-tm pg-tm" data-ttx="${i}" role="button" tabindex="0"><b>${esc(ttTitle(t.ev))}</b><i>-</i><b>${esc(ttTitle(t.dep))}</b>${r.res?`<em class="rs">${r.res}</em>`:""}${t.link==="check"?`<i class="nt-w">eşleşme kontrol</i>`:""}</span><small>${d?`${ttDMY(d)} ${esc(sa)}`:"–"}${glBadge(t,i)}</small></div>
+      return `<article class="pg-m${real!=null?(sel.includes(real)?" ok":" bad"):""}"><span class="pg-n">${t.no}</span><div class="pg-i"><span class="nt-tm pg-tm" data-ttx="${i}" role="button" tabindex="0"><b>${esc(ttTitle(t.ev))}</b><i>-</i><b>${esc(ttTitle(t.dep))}</b>${r.res?`<em class="rs">${r.res}</em>`:""}</span><small>${d?`${ttDMY(d)} ${esc(sa)}`:"–"}${glBadge(t,i)}</small></div>
        <div class="pg-b">${TOTO_LAB.map((l,j)=>{ const on=sel.includes(j); return `<button type="button" data-tts="${i}|${j}|A" aria-pressed="${on}" aria-label="${t.no}. maç ${l}" class="pgk${on?" on":""}${real===j?(on?" hit":" miss"):""}${dvj(j)?" dv":""}"><b>${l}</b><em class="${j===top?"top":""}">${pv?"%"+Math.round(pv[j]*100):lock?"🔒":"–"}</em></button>` }).join("")}</div></article>
        <div class="nt-why pg-why" id="ntw-${i}" hidden>${esc(ttWhy(r,SA[i]||[]))}${t.oyn&&t.oyn["1"]!=null?` Oynanma oranı (girilen): 1 %${Math.round(t.oyn["1"])}, X %${Math.round(t.oyn.x)}, 2 %${Math.round(t.oyn["2"])}.`:""}${m?` <button class="lnk" data-pred="${esc(m.id)}">Maç ayrıntısı</button>`:""}${t.link==="check"?` <button class="lnk" data-ttok="${t.no}">Eşleşme doğru</button>`:""}${t.resChk?` <button class="lnk" data-ttres="${t.no}|${t.resChk}">Sonuç ${t.resChk} kabul</button>`:""}</div>` }).join("")}</div>`;
     const tipsA=SA.map(s=>s.length===1?"B":s.length===2?"Ç":s.length===3?"K":""), plA=rows.filter(r=>r.res), hitA=rows.filter((r,i)=>r.res&&(SA[i]||[]).includes(RES_I[r.res])).length;
@@ -10592,7 +10592,7 @@ function renderAyarlar(){
      link(SI.doc,"Sorumlu Oyun","",'data-legal="sorumlu"')+
      link(SI.doc,"Sorumluluk Reddi","",'data-legal="sorumluluk"'))}
    <div class="grpt">HAKKINDA</div>
-   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v241 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
+   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v242 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
    <div class="ay-end">GÜÇLÜ ANALİZ · 1 · X · 2</div>`;
   const O=$("ay-out");
   O.querySelectorAll("[data-sw]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.sw, on=b.getAttribute("aria-checked")!=="true"; b.setAttribute("aria-checked",on);
