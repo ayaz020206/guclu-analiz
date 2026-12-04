@@ -8027,7 +8027,14 @@ async function totoDetectInBulletin(buf,name){ try{ if(!db) return; await loadTo
     const r=totoMerge({name:name+" (iddaa bülteninden)",hash,data:A,agree:strong!=null?strong:totoAgree(A,B)});
     if(r.created) TOTO.weeks[r.id].st="pending"; await saveToto(false); if(!r.dup) toast("Bültende Spor Toto listesi bulundu — Spor Toto'da onay bekliyor"); if(!$("p-toto").hidden) renderToto() }catch(e){} }
 // bülten sonradan yüklenince: bültende henüz bulunamayan Toto maçlarını tarih aralığı içinde yeniden eşle
-function totoRelink(W){ let ch=0; const rng=[W.bas||null,W.bit||null]; for(const t of W.maclar){ if(t.mid) continue; const L=totoLink(t,rng[0]?rng:null); if(L.mid){ t.mid=L.mid; t.link=L.link; ch++ } } return ch }
+function totoRelink(W){ let ch=0; const rng=[W.bas||null,W.bit||null];
+  const shift=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10);
+  for(const t of W.maclar){ if(t.mid&&totoMatch(t)) continue; let L=totoLink(t,rng[0]?rng:null);
+    // v241: liste tarihi yanlış/tahminse bülten tarihleri dışarıda kalır → ±10 gün genişlet; yalnız iki takım da güçlü benziyorsa, "kontrol" işaretiyle
+    if(!L.mid&&!t.tarih&&rng[0]){ const L2=totoLink(t,[shift(rng[0],-10),shift(rng[1]||rng[0],10)]); if(L2.mid){ const m2=byId.get(L2.mid)||matches.find(x=>x.id===L2.mid); if(m2&&simT(t.ev,m2.ev)>=0.85&&simT(t.dep,m2.dep)>=0.85) L={mid:L2.mid,link:"check"} } }
+    if(L.mid){ t.mid=L.mid; t.link=L.link; ch++ } else if(t.mid){ t.mid=null; t.link=null; ch++ } } return ch }
+// v240: eşleşmeyen Toto maçları için neden — en yakın bülten maçı ve benzerlik
+function totoDiag(W){ try{ const L=[]; for(const t of W.maclar){ if(totoMatch(t)||t.o1) continue; let best=null; for(const m of matches){ if(t.tarih&&Math.abs(dayDiff(m.tarih,t.tarih))>2) continue; const a=simT(t.ev,m.ev), b=simT(t.dep,m.dep), sc=a+b; if(!best||sc>best.sc) best={m,a,b,sc} } L.push(`${t.no}. ${esc(t.ev)} – ${esc(t.dep)}: ${best&&best.sc>0.5?`en yakın bülten maçı <b>${esc(best.m.ev)} – ${esc(best.m.dep)}</b> (${dshort(best.m.tarih)} ${esc(best.m.saat||"")}; ev %${Math.round(best.a*100)}, dep %${Math.round(best.b*100)})`:"bültende bu tarihte benzer maç yok"}`); if(L.length>=4) break } return L.length?`<div class="note" style="margin-top:6px"><b>Eşleşmeyen maçlar:</b><br>${L.join("<br>")}</div>`:"" }catch(e){ return "" } }
 // ---- v220: GitHub Actions'ın hazırladığı spor-toto-guncel.json'u otomatik yükle ----
 const TOTO_FEED_LS="ga_toto_feed"; let totoFeedBusy=false, totoFeedLast=0;
 const totoFeedOK=F=>!!F&&F.version===1&&typeof F.hash==="string"&&Array.isArray(F.maclar)&&F.maclar.length===15&&F.maclar.every(m=>m&&typeof m.ev==="string"&&m.ev.length>1&&typeof m.dep==="string"&&m.dep.length>1);
@@ -8734,7 +8741,7 @@ function ttHaftaHTML(W,ids){
   const lock=!gaPk().toto;
   let h=`<div class="pg-hd"><div><small>SPOR TOTO · GÜÇLÜ ANALİZ</small><b>${ttDMY(pa)}${pb&&pb!==pa?" - "+ttDMY(pb):""} Programı</b></div><div class="pg-cl"><small>Son tarih</small><b>${esc(ttCloseTxt(W)||"–")}</b></div></div>`;
   if(W.st==="pending"&&ttAdmin()) h+=`<div class="nt-ban"><b>Liste onay bekliyor.</b> Maçları kontrol et; doğruysa onayla. <button class="nt-sb" id="tt-approve">Listeyi onayla</button></div>`;
-  if(nO<15) bans+=`<div class="nt-ban">${nO<10?`Bülten oranları bekleniyor (${nO}/15 maçın oranı var). Hazır kupon için en az 10 maçın oranı gerekli; bu tarihleri kapsayan iddaa bültenini yükleyince maçlar kendiliğinden eşleşir. Şimdilik kutulara dokunarak kendi kuponunu kurabilirsin.`:`${15-nO} maçın oranı yok; hazır kuponlarda o maçlar mecburen KAPALI olur.`}</div>`;
+  if(nO<15) bans+=`<div class="nt-ban">${nO<10?`Bülten oranları bekleniyor (${nO}/15 maçın oranı var). Hazır kupon için en az 10 maçın oranı gerekli; bu tarihleri kapsayan iddaa bültenini yükleyince maçlar kendiliğinden eşleşir. Şimdilik kutulara dokunarak kendi kuponunu kurabilirsin.`:`${15-nO} maçın oranı yok; hazır kuponlarda o maçlar mecburen KAPALI olur.`}${totoDiag(W)}${ttAdmin()?`<div style="margin-top:8px">Liste tarihi yanlışsa düzelt: <input type="date" id="tt-d1" value="${esc(W.bas||"")}" style="width:auto"> – <input type="date" id="tt-d2" value="${esc(W.bit||"")}" style="width:auto"> <button class="nt-sb" data-ttdate="1">Kaydet</button></div>`:""}</div>`;
   { const LV=rows.map(r=>ttLiveO(r.m)).filter(Boolean), last=LV.reduce((a,v)=>v.at>a?v.at:a,"");
     if(LV.length) bans+=`<div class="nt-info">${NT_IC.info}<span>${LV.length}/15 maçta <b>Nesine güncel oranı</b> kullanılıyor (son çekim ${new Date(last).toLocaleString("tr-TR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}).${K&&last>K.at&&!(ttKick(W)&&new Date(ttKick(W))<new Date())?` Kupon bu oranlardan <b>önce</b> kuruldu; oynamadan önce <b>Güçlü Analiz ile doldur</b>'a bas.`:""}</span></div>`; }
   if(ttDV>0) bans+=ttHasOyn(W)?`<div class="nt-info">${NT_IC.info}<span><b>Değer modu açık</b>: oranın verdiği ihtimale göre halkın küçümsediği sonuçlar (★) çifteye öncelikli giriyor; herkesin oynadığı yere boşuna kolon harcanmıyor.</span></div>`:`<div class="nt-ban">Değer modu için bu haftanın <b>oynanma oranları</b> gerekli (${W.maclar.filter(t=>ttOynQ(t)).length}/15 girildi). Yönetici araçları › <b>Oynanma oranlarını gir</b>. Girilmezse kupon yalnız isabete göre kurulur.</div>`;
@@ -10585,7 +10592,7 @@ function renderAyarlar(){
      link(SI.doc,"Sorumlu Oyun","",'data-legal="sorumlu"')+
      link(SI.doc,"Sorumluluk Reddi","",'data-legal="sorumluluk"'))}
    <div class="grpt">HAKKINDA</div>
-   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v239 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
+   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v241 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
    <div class="ay-end">GÜÇLÜ ANALİZ · 1 · X · 2</div>`;
   const O=$("ay-out");
   O.querySelectorAll("[data-sw]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.sw, on=b.getAttribute("aria-checked")!=="true"; b.setAttribute("aria-checked",on);
@@ -11066,6 +11073,10 @@ $("backup").addEventListener("click",async()=>{
   catch(e){msg.textContent=e.code==="declined"?"İndirme iptal edildi.":"İndirilemedi ("+(e.code||"hata")+")."}
 });
 
+// v241: Spor Toto hafta tarihlerini elle düzelt (yönetici) — kaydedince eşleşmeyen maçlar yeniden denenir
+document.addEventListener("click",async e=>{ const b=e.target.closest("[data-ttdate]"); if(!b) return; const W=TOTO.weeks[totoCur]; if(!W) return; const a=($("tt-d1")||{}).value, c=($("tt-d2")||{}).value;
+  if(!/^\d{4}-\d\d-\d\d$/.test(a||"")||!/^\d{4}-\d\d-\d\d$/.test(c||"")||c<a){ toast("İki tarihi de seç (bitiş başlangıçtan önce olamaz)"); return }
+  b.disabled=true; W.bas=a; W.bit=c; for(const t of W.maclar){ if(!totoMatch(t)){ t.mid=null; t.link=null } } totoRelink(W); await saveToto("Hafta tarihleri güncellendi"); renderToto() });
 // boot
 let startTab="home"; try{startTab=localStorage.getItem("tab7")||"home"}catch(e){}
 syncViewSelect(); renderCouponBar();
