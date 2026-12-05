@@ -7641,6 +7641,8 @@ function totoLink(t,rng){ const c=[], sub=TT_SUB.test(t.ev+" "+t.dep); for(const
   const top=c[0], second=c[1]; if(top.a>=0.85&&top.b>=0.85&&(!second||second.s<top.s-0.3)) return {mid:top.m.id,link:"auto"};
   return {mid:top.m.id,link:"check"} }
 function totoMatch(t){ return t.mid?byId.get(t.mid)||matches.find(x=>x.id===t.mid)||null:null }
+// v246: kolon tabloları için anlık sonuç — kesin sonuç yoksa canlı skor (biten: 90 dk skoru, oynanan: o anki durum). Kesin sonuç girilince onun yerine geçer.
+function totoResLive(t){ const r=totoRes(t); if(r) return r; try{ const S=glState(glFind(t)); if(S&&S.fin&&S.res) return S.res; if(S&&S.prov) return S.prov }catch(e){} return null }
 function totoRes(t){ if(t.res) return t.res; const m=totoMatch(t); if(m&&m.o&&t.link!=="check") return {"1":"1","0":"X","2":"2"}[m.o.ms]; return null }
 // --- takım geçmişi ---
 let TIDX={n:-1};
@@ -8128,10 +8130,12 @@ async function glAuto(){ if(glAutoBusy||!db||!GA_LIVE||!gaAdmin()||Date.now()-gl
       const r=glFindX2(m.ev,m.dep,m.tarih,m.saat); if(!strong(r)) continue; const sc=glFinRes(r.f); if(!sc) continue;
       const cur=byP[m.pid]||(byP[m.pid]=Object.assign({},(results[m.pid]&&results[m.pid].r)||{})); cur[m.id]=stampR(cur[m.id],keepIy(cur[m.id],{iy:r.f.iy||"",ms:sc}),"canlı skor"); n++ }
     for(const [pid,cur] of Object.entries(byP)){ await db.doc("results/"+pid).set({r:cur}); results[pid]={r:cur} }
-    for(const W of Object.values(TOTO.weeks||{})) for(const t of W.maclar||[]){ if(t.res||totoRes(t)||!t.tarih||t.tarih<isoD(new Date(Date.now()-172800000))||t.tarih>isoD(new Date())) continue; const r=glFindX2(t.ev,t.dep,t.tarih,t.saat||(totoMatch(t)||{}).saat); if(!strong(r)) continue; const sc=glFinRes(r.f); if(!sc) continue; const q=sc.split("-"); t.res=glOut(+q[0],+q[1]); t.resSrc="canlı skor"; delete t.resChk; tn++ }
+    for(const W of Object.values(TOTO.weeks||{})) for(const t of W.maclar||[]){ const tm=totoMatch(t)||{}, tar=t.tarih||tm.tarih; if(t.res||totoRes(t)||!tar||tar<isoD(new Date(Date.now()-172800000))||tar>isoD(new Date())) continue; const r=glFindX2(t.ev,t.dep,tar,t.saat||tm.saat); if(!strong(r)) continue; const sc=glFinRes(r.f); if(!sc) continue; const q=sc.split("-"); t.res=glOut(+q[0],+q[1]); t.resSrc="canlı skor"; delete t.resChk; tn++ }
     if(tn) await saveToto(false);
     if(n||tn){ glAutoN+=n+tn; if(n) rebuild(); glSt(); try{ clRefresh() }catch(e){} } }catch(e){} finally{ glAutoBusy=false } }
+const glSigLast={};
 function glRefresh(){ glSt(); try{ clRefresh() }catch(e){} try{ glAuto() }catch(e){} const W=glCtx&&TOTO.weeks[glCtx.id]; if(!W||$("p-toto").hidden) return;
+  try{ const W2=TOTO.weeks[totoCur]; if(W2&&W2.maclar&&W2.maclar.length===15){ const sg=ttResOf(W2).map(v=>v==null?"-":v).join(""); const old=glSigLast[totoCur]; glSigLast[totoCur]=sg; if(old!==undefined&&old!==sg){ const y=window.scrollY; renderToto(); window.scrollTo(0,y); return } } }catch(e){}
   document.querySelectorAll("[data-glr]").forEach(e=>{ const t=W.maclar[+e.dataset.glr]; if(t){ e.className=glCls(t); e.innerHTML=glCard(t,+e.dataset.glr) } });
   document.querySelectorAll("[data-gl]").forEach(e=>{ const t=W.maclar[+e.dataset.gl]; if(!t) return; const S=glState(glFind(t)); e.className="gl-b"+(S?" "+S.k:""); e.textContent=S&&S.k!=="wait"?S.txt:"" });
   const b=$("gl-board"); if(b&&glCtx.id===totoCur) b.innerHTML=glBoardInner(W,glCtx.key) }
@@ -8320,7 +8324,7 @@ function ttArch(o,before){ const [o1,ox,o2]=o; if(!(o1>1&&o2>1)) return null; co
 function ttBuild(W){ const before=ttWeekStart(W);
   return W.maclar.map(t=>{ const m=totoMatch(t), o=ttOdds(t), A=ttArch(o,before); const ord=A?[0,1,2].sort((a,b)=>A.p[b]-A.p[a]):null; // beraberlik, zayıf taraftan en fazla 2,5 puan gerideyse çifteye X girer (1X / X2)
     if(ttXRule&&ord&&ord[2]===1&&A.p[1]>=A.p[ord[1]]-0.025){ ord[2]=ord[1]; ord[1]=1 } // v99: yalnız deneysel ayar açıksa
-    const oR=[t.o1||(m&&m.ms1)||null,t.ox||(m&&m.msx)||null,t.o2||(m&&m.ms2)||null]; return {t,m,o,oR,A,ord,top:A?A.p[ord[0]]:0,two:A?A.p[ord[0]]+A.p[ord[1]]:0,res:totoRes(t)} }) }
+    const oR=[t.o1||(m&&m.ms1)||null,t.ox||(m&&m.msx)||null,t.o2||(m&&m.ms2)||null]; return {t,m,o,oR,A,ord,top:A?A.p[ord[0]]:0,two:A?A.p[ord[0]]+A.p[ord[1]]:0,res:totoResLive(t)} }) }
 // ---- v99 kupon dağılımı ----
 // V[i] = [tek, çifte] kapsama olasılığı (bülten olasılığından) ya da null (oran yok → zorunlu kapalı)
 // Kolon = 2^çifte × 3^kapalı; minC ≤ kolon ≤ maxC; strict: (zorunlu olmayan) kapalı ≤ çifte
@@ -10142,7 +10146,7 @@ function ttExplicit(id,W){ const out=[], seen=new Set(); if(!W||!W.maclar||W.mac
   (W.saved||[]).forEach(x=>{ const S=(x.sel||[]).map(ttCh); if(S.length!==15||S.some(a=>!a.length)) return; const sig="s|"+S.map(a=>a.join("")).join(",")+"|"+(x.misli||1); if(seen.has(sig)) return; seen.add(sig); const cols=ttCols(S), bd=x.bd||ttBd(), mi=x.misli||1; out.push({sig,ad:x.ad,at:x.at,S,cols,bd,misli:mi,tl:cols*bd*mi,kol:null}) });
   (W.gar||[]).forEach(x=>{ if(!x.kol||!x.kol.length) return; let h=0; const sg=x.kol.join(","); for(let i=0;i<sg.length;i++) h=(h*31+sg.charCodeAt(i))>>>0; const sig="g|"+x.kol.length+"|"+h; if(seen.has(sig)) return; seen.add(sig); const S=W.maclar.map((_,j)=>[0,1,2].filter(v=>x.kol.some(c=>TOTO_LAB.indexOf(c[j])===v))); const bd=ttBd(); out.push({sig,ad:x.ad,at:x.at,S,cols:x.kol.length,bd,misli:1,tl:x.kol.length*bd,kol:x.kol}) });
   return out }
-function ttResOf(W){ return W.maclar.map(t=>{ const r=totoRes(t); return r==null?null:RES_I[r] }) }
+function ttResOf(W){ return W.maclar.map(t=>{ const r=totoResLive(t); return r==null?null:RES_I[r] }) }
 function ttAlive(it,res){ if(it.kol){ const a=[0,0,0,0]; for(const c of it.kol){ let y=0; for(let j=0;j<15;j++) if(res[j]!=null&&TOTO_LAB.indexOf(c[j])!==res[j]) y++; for(let k=0;k<4;k++) if(y<=k) a[k]++ } return a }
   let d=[1,0,0,0]; for(let j=0;j<15;j++){ const s=it.S[j], n=s.length; let hit,miss; if(res[j]!=null){ hit=s.includes(res[j])?1:0; miss=n-hit } else { hit=n; miss=0 } const nd=[0,0,0,0]; for(let m=0;m<4;m++){ if(!d[m]) continue; nd[m]+=d[m]*hit; if(m<3) nd[m+1]+=d[m]*miss } d=nd }
   return [d[0],d[0]+d[1],d[0]+d[1]+d[2],d[0]+d[1]+d[2]+d[3]] }
@@ -10598,7 +10602,7 @@ function renderAyarlar(){
      link(SI.doc,"Sorumlu Oyun","",'data-legal="sorumlu"')+
      link(SI.doc,"Sorumluluk Reddi","",'data-legal="sorumluluk"'))}
    <div class="grpt">HAKKINDA</div>
-   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v245 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
+   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v246 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
    <div class="ay-end">GÜÇLÜ ANALİZ · 1 · X · 2</div>`;
   const O=$("ay-out");
   O.querySelectorAll("[data-sw]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.sw, on=b.getAttribute("aria-checked")!=="true"; b.setAttribute("aria-checked",on);
