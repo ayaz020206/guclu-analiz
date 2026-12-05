@@ -8030,10 +8030,11 @@ async function totoDetectInBulletin(buf,name){ try{ if(!db) return; await loadTo
 // bülten sonradan yüklenince: bültende henüz bulunamayan Toto maçlarını tarih aralığı içinde yeniden eşle
 function totoRelink(W){ let ch=0; const rng=[W.bas||null,W.bit||null];
   const shift=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10);
-  for(const t of W.maclar){ if(t.mid&&totoMatch(t)) continue; let L=totoLink(t,rng[0]?rng:null);
+  for(const t of W.maclar){ const had=!!(t.mid&&totoMatch(t)); if(had&&t.link!=="check") continue; let L=totoLink(t,rng[0]?rng:null); // v245: "kontrol" işaretli bağları da yeniden dene — tarih düzelince "otomatik"e yükselir (kontrol işaretli maçın skoru sonuç sayılmaz)
+
     // v241: liste tarihi yanlış/tahminse bülten tarihleri dışarıda kalır → ±10 gün genişlet; yalnız iki takım da güçlü benziyorsa, "kontrol" işaretiyle
-    if(!L.mid&&!t.tarih&&rng[0]){ const L2=totoLink(t,[shift(rng[0],-10),shift(rng[1]||rng[0],10)]); if(L2.mid){ const m2=byId.get(L2.mid)||matches.find(x=>x.id===L2.mid); if(m2&&simT(t.ev,m2.ev)>=0.85&&simT(t.dep,m2.dep)>=0.85) L={mid:L2.mid,link:"check"} } }
-    if(L.mid){ t.mid=L.mid; t.link=L.link; ch++ } else if(t.mid){ t.mid=null; t.link=null; ch++ } }
+    if(!L.mid&&!had&&!t.tarih&&rng[0]){ const L2=totoLink(t,[shift(rng[0],-10),shift(rng[1]||rng[0],10)]); if(L2.mid){ const m2=byId.get(L2.mid)||matches.find(x=>x.id===L2.mid); if(m2&&simT(t.ev,m2.ev)>=0.85&&simT(t.dep,m2.dep)>=0.85) L={mid:L2.mid,link:"check"} } }
+    if(L.mid){ if(t.mid!==L.mid||t.link!==L.link){ t.mid=L.mid; t.link=L.link; ch++ } } else if(t.mid&&!had){ t.mid=null; t.link=null; ch++ } }
   // v244: tarih "önceki liste + 7 gün" diye tahmin edildiyse (W.gs), bültende eşleşen maçların gerçek tarihlerinden düzelt (en az 8 maç eşleşmiş olmalı)
   if(W.gs){ const ds=W.maclar.map(t=>{ const m=totoMatch(t); return m&&m.tarih }).filter(Boolean).sort(); if(ds.length>=8){ W.bas=ds[0]; W.bit=ds[ds.length-1]; W.gs=false; ch++ } }
   return ch }
@@ -10597,7 +10598,7 @@ function renderAyarlar(){
      link(SI.doc,"Sorumlu Oyun","",'data-legal="sorumlu"')+
      link(SI.doc,"Sorumluluk Reddi","",'data-legal="sorumluluk"'))}
    <div class="grpt">HAKKINDA</div>
-   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v244 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
+   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v245 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
    <div class="ay-end">GÜÇLÜ ANALİZ · 1 · X · 2</div>`;
   const O=$("ay-out");
   O.querySelectorAll("[data-sw]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.sw, on=b.getAttribute("aria-checked")!=="true"; b.setAttribute("aria-checked",on);
