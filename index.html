@@ -784,6 +784,25 @@ window.GA_ADM={live:true,
 .cl-more{display:block;margin:8px 10px 0;width:calc(100% - 20px);padding:10px;border-radius:12px;border:1px dashed #3A3320;background:transparent;color:#C9BC98;font-weight:700}.cl-em{margin:18px 12px;color:#A99B78;text-align:center;font-size:13px}
 .lv-list{display:grid;gap:9px;margin:0 10px}
 .lv-m[data-lvx]{cursor:pointer}
+/* v248: kapalı hafta — okunaklı pano, siyah analiz paneli, sıkı kartlar, tuttu/tutmadı kenarı */
+body[data-sec="toto"] .gl-bd{background:#0E0E11!important;border:1px solid #2E2611!important;color:#EADFC8!important;border-radius:16px}
+body[data-sec="toto"] .gl-bd .gl-top b{color:#E7B14A!important;font-size:15px}
+body[data-sec="toto"] .gl-bd .gl-top small{color:#CBBF9F!important;opacity:1}
+body[data-sec="toto"] .gl-bd .gl-t span{color:#fff!important}
+body[data-sec="toto"] .gl-bd .gl-t small{color:#CBBF9F!important}
+body[data-sec="toto"] .gl-bd .gl-c{background:rgba(255,255,255,.05)!important;border-color:#2E2611!important}
+body[data-sec="toto"] .gl-bd .gl-c small{color:#CBBF9F!important;opacity:1}
+body[data-sec="toto"] .gl-bd .gl-c b{color:#fff}
+body[data-sec="toto"] .gl-bd .gl-c.on{border-color:#2E9E5B!important}body[data-sec="toto"] .gl-bd .gl-c.on b{color:#4CD27F!important}
+body[data-sec="toto"] .gl-bd .gl-c.dead b{color:#FF6B6B!important}
+body[data-sec="toto"] .gl-bd .gl-s,body[data-sec="toto"] .gl-bd .note{color:#CBBF9F!important}
+.lv-list .lv-why{background:#0B0B0E!important;border:1px solid #2E2611!important;color:#EADFC8!important}
+.lv-list .lv-why .lnk{color:#E7B14A!important;font-weight:700}
+.lv-list{gap:7px}.lv-m{padding:9px 12px;gap:10px}.lv-t{gap:4px}.lv-n{width:28px;height:28px;font-size:12px}
+.lv-m.hit{box-shadow:inset 4px 0 0 #2E9E5B}.lv-m.miss{box-shadow:inset 4px 0 0 #C62828}
+.lv-sum{display:flex;flex-wrap:wrap;gap:6px;margin:0 10px 8px}.lv-sum span{padding:4px 10px;border-radius:999px;background:#141417;border:1px solid #2E2611;color:#EADFC8;font-size:12px;font-weight:700}
+.lv-sum .g{color:#4CD27F}.lv-sum .r{color:#FF7B7B}.lv-sum .y{color:#E7B14A}
+
 .lv-why{margin:-4px 6px 0;padding:11px 12px;border-radius:12px;background:#0E0E11;border:1px solid #2E2611;color:#EADFC8;font-size:12.5px;line-height:1.5}
 .lv-why .lv-tt{font-weight:700;color:#E7B14A;margin:8px 0 4px;font-size:12px;letter-spacing:.3px;text-transform:uppercase}.lv-why .lv-tt:first-child{margin-top:0}
 .lv-tf{display:grid;gap:2px;padding:6px 0;border-bottom:1px solid #2E2611}.lv-tf b{color:#fff}.lv-tf span{color:#CBBF9F}
@@ -8107,7 +8126,10 @@ function glCard(t,i){ const F0=glFind(t), S=glState(F0), m0=totoMatch(t); let la
   const has=h!=null&&v!=null&&k!=="wait"&&k!=="off", fin=k==="fin"&&has&&+h!==+v, lh=fin&&+h<+v, la=fin&&+h>+v, d=t.tarih||(m0&&m0.tarih), sa=t.saat||(m0&&m0.saat)||"";
   const row=(nm,x,lose,rc)=>`<div class="lv-tr${lose?" lose":""}${has?"":" mut"}"><span>${esc(ttTitle(nm))}${rcB(rc)}</span><b>${has?esc(x):"-"}</b></div>`;
   return `<span class="lv-n">${t.no||i+1}</span><div class="lv-t">${row(t.ev,h,lh,F0&&F0.ek)}${row(t.dep,v,la,F0&&F0.dkk)}<small>${d?`${ttDMY(d)} ${esc(sa)}`:"–"}</small></div><div class="lv-r">${lab?`<em class="${k}">${esc(lab)}</em>`:""}<span class="lv-res${rs?(pv?" pv":""):" no"}">${rs?esc(rs):""}</span></div>` }
-function glCls(t){ const S=glState(glFind(t)); return "lv-m"+(S&&S.k==="live"?" live":"") }
+let ttLvSel=null;
+function glCls(t,i){ const S=glState(glFind(t)); let x=""; try{ if(i!=null&&ttLvSel&&ttLvSel[i]&&ttLvSel[i].length){ const r=totoResLive(t); if(r) x=ttLvSel[i].includes(RES_I[r])?" hit":" miss" } }catch(e){} return "lv-m"+(S&&S.k==="live"?" live":"")+x }
+function ttLvSumHTML(W){ let fin=0,live=0,wait=0,hit=0,miss=0; (W.maclar||[]).forEach((t,i)=>{ const S=glState(glFind(t)), r=totoResLive(t), f=!!(totoRes(t)||(S&&S.fin)); if(f) fin++; else if(S&&S.k==="live") live++; else wait++; if(r&&ttLvSel&&ttLvSel[i]&&ttLvSel[i].length){ if(ttLvSel[i].includes(RES_I[r])) hit++; else miss++ } });
+  return `<span>${fin}/15 bitti</span>${live?`<span class="r">${live} canlı</span>`:""}${wait?`<span>${wait} bekliyor</span>`:""}${hit+miss?`<span class="g">${hit} tuttu</span><span class="r">${miss} tutmadı</span>`:""}` }
 // Kolon listeleri: şu an üretilen sistem + bu haftanın kayıtlı garantili sistemleri
 function glLists(W,key){ const out=[];
   if(ttGarRes&&key&&ttGarRes.key===key){ const FA=ttAktif(); out.push({ad:"Şu an ürettiğin "+(ttGarRes.yz?"yüzdesel sistem":ttGarRes.g+" garantili sistem")+(FA.on?" (filtreli)":""),kol:FA.kol}) }
@@ -8142,7 +8164,7 @@ async function glAuto(){ if(glAutoBusy||!db||!GA_LIVE||!gaAdmin()||Date.now()-gl
 const glSigLast={};
 function glRefresh(){ glSt(); try{ clRefresh() }catch(e){} try{ glAuto() }catch(e){} const W=glCtx&&TOTO.weeks[glCtx.id]; if(!W||$("p-toto").hidden) return;
   try{ const W2=TOTO.weeks[totoCur]; if(W2&&W2.maclar&&W2.maclar.length===15){ const sg=ttResOf(W2).map(v=>v==null?"-":v).join(""); const old=glSigLast[totoCur]; glSigLast[totoCur]=sg; if(old!==undefined&&old!==sg){ const y=window.scrollY; renderToto(); window.scrollTo(0,y); return } } }catch(e){}
-  document.querySelectorAll("[data-glr]").forEach(e=>{ const t=W.maclar[+e.dataset.glr]; if(t){ e.className=glCls(t); e.innerHTML=glCard(t,+e.dataset.glr) } });
+  document.querySelectorAll("[data-glr]").forEach(e=>{ const t=W.maclar[+e.dataset.glr]; if(t){ e.className=glCls(t,+e.dataset.glr); e.innerHTML=glCard(t,+e.dataset.glr) } }); try{ const sm=$("lv-sum"); if(sm&&W.maclar.length===15) sm.innerHTML=ttLvSumHTML(W) }catch(e){}
   document.querySelectorAll("[data-gl]").forEach(e=>{ const t=W.maclar[+e.dataset.gl]; if(!t) return; const S=glState(glFind(t)); e.className="gl-b"+(S?" "+S.k:""); e.textContent=S&&S.k!=="wait"?S.txt:"" });
   const b=$("gl-board"); if(b&&glCtx.id===totoCur) b.innerHTML=glBoardInner(W,glCtx.key) }
 async function glFetch(force){ if(glBusy||(!force&&Date.now()-glLast<20000)) return; glBusy=true; glLast=Date.now();
@@ -8737,11 +8759,11 @@ function ttHaftaHTML(W,ids){
   if(!W) return ttAdmin()?`<div class="nt-empty"><b>Henüz hafta yok</b><span>Menüden (⋮) "Liste yükle" ile Spor Toto listesini yükle. Gerçek liste olmadan tahmin üretilmez.</span></div>`:`<div class="nt-empty"><b>Henüz yayınlanmış hafta yok</b><span>Spor Toto listesi yüklendiğinde haftanın maçları ve kolonları burada görünür. Gerçek liste olmadan tahmin üretilmez.</span></div>`;
   if(W.maclar.length<15) return `<div class="nt-info">${NT_IC.info}<span>${esc(W.name)}: liste eksik (${W.maclar.length}/15)</span></div><div class="nt-body">${totoEditHTML(W)}</div>`;
   if(ttClosed(W)){ const k=ttKick(W); const ks=k.toLocaleString("tr-TR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
-    if(!ttIs4(ttPlan)) ttPlan="A"; let S0=[]; try{ S0=ttSel(W,ttPlan)||[] }catch(e){ S0=[] } let RB=[]; try{ RB=ttBuild(W)||[] }catch(e){ RB=[] }
+    if(!ttIs4(ttPlan)) ttPlan="A"; let S0=[]; try{ S0=ttSel(W,ttPlan)||[] }catch(e){ S0=[] } let RB=[]; try{ RB=ttBuild(W)||[] }catch(e){ RB=[] } ttLvSel=S0;
     try{
     const dsw=W.maclar.map(t=>{ const m=totoMatch(t); return t.tarih||(m&&m.tarih) }).filter(Boolean).sort(), pa=W.bas||dsw[0], pb=dsw.length?dsw[dsw.length-1]:(W.bit||W.bas);
     return `<div class="pg-hd"><div><small>SPOR TOTO · GÜÇLÜ ANALİZ</small><b>${ttDMY(pa)}${pb&&pb!==pa?" - "+ttDMY(pb):""} Programı</b></div><div class="pg-cl"><small>Durum</small><b>Maçlar başladı</b></div></div>
-      <div class="nt-info">${NT_IC.info}<span>Bu haftanın kupon dönemi ${ks} itibarıyla sona erdi. Canlı skor takibi açık; kutu işaretleme ve kolon üretme kapalı. Yeni program yayınlandığında bu sayfada yerini alır.</span></div>`+`<div class="gl-st" id="gl-st">${esc(glStat())}</div>`+glBoardHTML(W,S0)+`<div class="lv-list">${W.maclar.map((t,i)=>`<article class="${glCls(t)}" data-glr="${i}" data-lvx="${i}" role="button" tabindex="0">${glCard(t,i)}</article><div class="nt-why lv-why" id="lvw-${i}" ${ttLvOpen.has(i)?"":"hidden"}>${ttLvWhy(RB[i],S0[i]||[],W,t)}</div>`).join("")}</div>
+      <div class="nt-info">${NT_IC.info}<span>Bu haftanın kupon dönemi ${ks} itibarıyla sona erdi. Canlı skor takibi açık; kutu işaretleme ve kolon üretme kapalı. Yeni program yayınlandığında bu sayfada yerini alır.</span></div>`+`<div class="gl-st" id="gl-st">${esc(glStat())}</div><div class="lv-sum" id="lv-sum">${ttLvSumHTML(W)}</div>`+glBoardHTML(W,S0)+`<div class="lv-list">${W.maclar.map((t,i)=>`<article class="${glCls(t,i)}" data-glr="${i}" data-lvx="${i}" role="button" tabindex="0">${glCard(t,i)}</article><div class="nt-why lv-why" id="lvw-${i}" ${ttLvOpen.has(i)?"":"hidden"}>${ttLvWhy(RB[i],S0[i]||[],W,t)}</div>`).join("")}</div>
       <div class="tt-cl-b" style="margin-top:10px"><button type="button" data-tt="sonuc">Sonuçlar</button><button type="button" data-tt="kuponlar" data-ttkreset="1">Kuponlarım</button></div>`;
     }catch(e){ try{ errLog&&errLog("kapali-hafta: "+e.message) }catch(x){} }
     return `<div class="tt-cl"><small>SPOR TOTO · ${W.hafta?W.hafta+". HAFTA":esc(W.name)}</small><h2>Maçlar başladı</h2><p>Bu haftanın kupon dönemi ${ks} itibarıyla sona erdi. Kuponlarının durumunu ve maç sonuçlarını buradan takip edebilirsin.</p><div class="tt-cl-b"><button type="button" data-tt="sonuc">Sonuçlar</button><button type="button" data-tt="kuponlar" data-ttkreset="1">Kuponlarım</button></div></div>`; }
@@ -8889,13 +8911,14 @@ const ttCols=S=>S.reduce((a,s)=>a*s.length,1);
 const ttPct=v=>v>=0.1?"%"+Math.round(v*100):v>=0.001?"%"+(v*100).toFixed(1).replace(".",","):v>0?"1/"+Math.round(1/v).toLocaleString("tr-TR"):"%0";
 const TT_AD=["ev sahibi kazandı (1)","berabere (X)","deplasman kazandı (2)"];
 const ttLvOpen=new Set();
-function ttLvTeam(name,before,venue,lab){ let F=null; try{ F=teamForm(name,before,10,venue) }catch(e){} if(!F||!F.n) return `<div class="lv-tf"><b>${esc(ttTitle(name))}</b><span>${lab}: arşivde maç yok</span></div>`;
+function ttLvTeam(name,before,venue,lab,alt){ let F=null; try{ F=teamForm(name,before,10,venue); if((!F||!F.n)&&alt&&alt!==name) F=teamForm(alt,before,10,venue) }catch(e){} if(!F||!F.n) return `<div class="lv-tf"><b>${esc(ttTitle(name))}</b><span>${lab}: arşivde maç yok</span></div>`;
   const f1=v=>(v/F.n).toLocaleString("tr-TR",{maximumFractionDigits:1}), fm=[...F.form].slice(0,10).map(c=>`<i class="f${c}">${c}</i>`).join("");
   return `<div class="lv-tf"><b>${esc(ttTitle(name))}</b><span>${lab} son ${F.n} maç: ${F.w}G ${F.d}B ${F.l}M · attığı ${f1(F.gf)} / yediği ${f1(F.ga)} gol (maç başı)</span><span class="lv-fm">${fm}</span></div>` }
 function ttLvWhy(r,s,W,t){ let out=""; try{
   const bf=ttWeekStart(W||{maclar:[]});
-  out+=`<div class="lv-tt">Takım analizi</div>`+ttLvTeam(t.ev,bf,"ev","İç sahada")+ttLvTeam(t.dep,bf,"dep","Deplasmanda");
-  try{ const H=h2h(t.ev,t.dep,bf); if(H&&H.length){ out+=`<div class="lv-tt">Aralarındaki son maçlar</div>`+H.map(h=>`<div class="lv-h2">${ttDMY(h.tarih)} · ${esc(ttTitle(h.ev))} <b>${h.o?h.o.h+"-"+h.o.a:"–"}</b> ${esc(ttTitle(h.dep))}</div>`).join("") } }catch(e){}
+  const m0=totoMatch(t)||{}, ea=m0.ev, da=m0.dep;
+  out+=`<div class="lv-tt">Takım analizi</div>`+ttLvTeam(t.ev,bf,"ev","İç sahada",ea)+ttLvTeam(t.dep,bf,"dep","Deplasmanda",da);
+  try{ let H=h2h(t.ev,t.dep,bf); if((!H||!H.length)&&ea&&da) H=h2h(ea,da,bf); if(H&&H.length){ out+=`<div class="lv-tt">Aralarındaki son maçlar</div>`+H.map(h=>`<div class="lv-h2">${ttDMY(h.tarih)} · ${esc(ttTitle(h.ev))} <b>${h.o?h.o.h+"-"+h.o.a:"–"}</b> ${esc(ttTitle(h.dep))}</div>`).join("") } }catch(e){}
   if(r){ out+=`<div class="lv-tt">Oran ve ihtimal analizi</div><div class="lv-tx">${esc(ttWhy(r,s))}</div>` }
   else out+=`<div class="lv-tx">Bu maçın bülten oranı olmadığı için ihtimal analizi yok.</div>`;
   const m=totoMatch(t); if(m) out+=` <button class="lnk" data-pred="${esc(m.id)}">Maç ayrıntısı</button>`;
@@ -10621,7 +10644,7 @@ function renderAyarlar(){
      link(SI.doc,"Sorumlu Oyun","",'data-legal="sorumlu"')+
      link(SI.doc,"Sorumluluk Reddi","",'data-legal="sorumluluk"'))}
    <div class="grpt">HAKKINDA</div>
-   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v247 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
+   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v248 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
    <div class="ay-end">GÜÇLÜ ANALİZ · 1 · X · 2</div>`;
   const O=$("ay-out");
   O.querySelectorAll("[data-sw]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.sw, on=b.getAttribute("aria-checked")!=="true"; b.setAttribute("aria-checked",on);
