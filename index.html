@@ -783,6 +783,12 @@ window.GA_ADM={live:true,
 .cl-t small{font-size:10.5px;color:#A99B78}.cl-tt{font-style:normal;font-weight:800;font-size:10px;color:#14110A;background:linear-gradient(180deg,#F0CF73,#C9972F);border-radius:8px;padding:2px 7px;white-space:nowrap}
 .cl-more{display:block;margin:8px 10px 0;width:calc(100% - 20px);padding:10px;border-radius:12px;border:1px dashed #3A3320;background:transparent;color:#C9BC98;font-weight:700}.cl-em{margin:18px 12px;color:#A99B78;text-align:center;font-size:13px}
 .lv-list{display:grid;gap:9px;margin:0 10px}
+.lv-m[data-lvx]{cursor:pointer}
+.lv-why{margin:-4px 6px 0;padding:11px 12px;border-radius:12px;background:#0E0E11;border:1px solid #2E2611;color:#EADFC8;font-size:12.5px;line-height:1.5}
+.lv-why .lv-tt{font-weight:700;color:#E7B14A;margin:8px 0 4px;font-size:12px;letter-spacing:.3px;text-transform:uppercase}.lv-why .lv-tt:first-child{margin-top:0}
+.lv-tf{display:grid;gap:2px;padding:6px 0;border-bottom:1px solid #2E2611}.lv-tf b{color:#fff}.lv-tf span{color:#CBBF9F}
+.lv-fm{display:flex;gap:3px;margin-top:2px}.lv-fm i{font-style:normal;font-weight:700;font-size:11px;width:18px;height:18px;line-height:18px;text-align:center;border-radius:5px;color:#fff}.lv-fm .fG{background:#1F8A4C}.lv-fm .fB{background:#8A7A2B}.lv-fm .fM{background:#B23A3A}
+.lv-h2{padding:3px 0;color:#CBBF9F}.lv-h2 b{color:#fff}.lv-tx{color:#EADFC8}
 .lv-m{display:grid;grid-template-columns:32px minmax(0,1fr) 68px;align-items:center;gap:12px;padding:12px 12px;border-radius:16px;background:linear-gradient(180deg,#141417,#0A0A0C);border:1px solid #2E2611;color:#fff}
 .lv-n{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,#F0CF73,#C9972F);color:#14110A;font-weight:900;font-size:13px}
 .lv-t{min-width:0;display:grid;gap:7px}
@@ -8731,11 +8737,11 @@ function ttHaftaHTML(W,ids){
   if(!W) return ttAdmin()?`<div class="nt-empty"><b>Henüz hafta yok</b><span>Menüden (⋮) "Liste yükle" ile Spor Toto listesini yükle. Gerçek liste olmadan tahmin üretilmez.</span></div>`:`<div class="nt-empty"><b>Henüz yayınlanmış hafta yok</b><span>Spor Toto listesi yüklendiğinde haftanın maçları ve kolonları burada görünür. Gerçek liste olmadan tahmin üretilmez.</span></div>`;
   if(W.maclar.length<15) return `<div class="nt-info">${NT_IC.info}<span>${esc(W.name)}: liste eksik (${W.maclar.length}/15)</span></div><div class="nt-body">${totoEditHTML(W)}</div>`;
   if(ttClosed(W)){ const k=ttKick(W); const ks=k.toLocaleString("tr-TR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
-    if(!ttIs4(ttPlan)) ttPlan="A"; let S0=[]; try{ S0=ttSel(W,ttPlan)||[] }catch(e){ S0=[] }
+    if(!ttIs4(ttPlan)) ttPlan="A"; let S0=[]; try{ S0=ttSel(W,ttPlan)||[] }catch(e){ S0=[] } let RB=[]; try{ RB=ttBuild(W)||[] }catch(e){ RB=[] }
     try{
     const dsw=W.maclar.map(t=>{ const m=totoMatch(t); return t.tarih||(m&&m.tarih) }).filter(Boolean).sort(), pa=W.bas||dsw[0], pb=dsw.length?dsw[dsw.length-1]:(W.bit||W.bas);
     return `<div class="pg-hd"><div><small>SPOR TOTO · GÜÇLÜ ANALİZ</small><b>${ttDMY(pa)}${pb&&pb!==pa?" - "+ttDMY(pb):""} Programı</b></div><div class="pg-cl"><small>Durum</small><b>Maçlar başladı</b></div></div>
-      <div class="nt-info">${NT_IC.info}<span>Bu haftanın kupon dönemi ${ks} itibarıyla sona erdi. Canlı skor takibi açık; kutu işaretleme ve kolon üretme kapalı. Yeni program yayınlandığında bu sayfada yerini alır.</span></div>`+`<div class="gl-st" id="gl-st">${esc(glStat())}</div>`+glBoardHTML(W,S0)+`<div class="lv-list">${W.maclar.map((t,i)=>`<article class="${glCls(t)}" data-glr="${i}">${glCard(t,i)}</article>`).join("")}</div>
+      <div class="nt-info">${NT_IC.info}<span>Bu haftanın kupon dönemi ${ks} itibarıyla sona erdi. Canlı skor takibi açık; kutu işaretleme ve kolon üretme kapalı. Yeni program yayınlandığında bu sayfada yerini alır.</span></div>`+`<div class="gl-st" id="gl-st">${esc(glStat())}</div>`+glBoardHTML(W,S0)+`<div class="lv-list">${W.maclar.map((t,i)=>`<article class="${glCls(t)}" data-glr="${i}" data-lvx="${i}" role="button" tabindex="0">${glCard(t,i)}</article><div class="nt-why lv-why" id="lvw-${i}" ${ttLvOpen.has(i)?"":"hidden"}>${ttLvWhy(RB[i],S0[i]||[],W,t)}</div>`).join("")}</div>
       <div class="tt-cl-b" style="margin-top:10px"><button type="button" data-tt="sonuc">Sonuçlar</button><button type="button" data-tt="kuponlar" data-ttkreset="1">Kuponlarım</button></div>`;
     }catch(e){ try{ errLog&&errLog("kapali-hafta: "+e.message) }catch(x){} }
     return `<div class="tt-cl"><small>SPOR TOTO · ${W.hafta?W.hafta+". HAFTA":esc(W.name)}</small><h2>Maçlar başladı</h2><p>Bu haftanın kupon dönemi ${ks} itibarıyla sona erdi. Kuponlarının durumunu ve maç sonuçlarını buradan takip edebilirsin.</p><div class="tt-cl-b"><button type="button" data-tt="sonuc">Sonuçlar</button><button type="button" data-tt="kuponlar" data-ttkreset="1">Kuponlarım</button></div></div>`; }
@@ -8822,6 +8828,7 @@ function ttBind99(){ const el=$("toto-out"); if(!el) return; const Wc=()=>TOTO.w
   const bk=$("nt-back"); if(bk) bk.addEventListener("click",()=>{ ttMenuOpen=false; $("back").click() });
   const mo=$("nt-more"); if(mo) mo.addEventListener("click",()=>{ ttMenuOpen=!ttMenuOpen; const m=$("nt-menu"); if(m) m.hidden=!ttMenuOpen; mo.setAttribute("aria-expanded",String(ttMenuOpen)) });
   el.querySelectorAll("#nt-menu [data-tt],#nt-menu [data-ttw]").forEach(b=>b.addEventListener("click",()=>{ ttMenuOpen=false }));
+  el.querySelectorAll("[data-lvx]").forEach(a=>{ const i=+a.dataset.lvx, tg=e=>{ if(e&&e.target&&e.target.closest&&e.target.closest("[data-pred],[data-team]")) return; const w=$("lvw-"+i); if(!w) return; w.hidden=!w.hidden; if(w.hidden) ttLvOpen.delete(i); else ttLvOpen.add(i) }; a.addEventListener("click",tg); a.addEventListener("keydown",e=>{ if(e.key==="Enter") tg() }) });
   el.querySelectorAll("[data-ttx]").forEach(t=>{ const tg=()=>{ const w=$("ntw-"+t.dataset.ttx); if(w) w.hidden=!w.hidden }; t.addEventListener("click",tg); t.addEventListener("keydown",e=>{ if(e.key==="Enter") tg() }) });
   const pc=$("nt-pct"); if(pc) pc.addEventListener("click",()=>{ const W=Wc(); const has=W&&W.maclar.some(t=>t.oyn&&t.oyn["1"]!=null);
     if(!has){ ttPctMode="model"; toast("Bu hafta oynanma oranı girilmedi; kutularda model olasılığı gösteriliyor"); return }
@@ -8881,6 +8888,18 @@ function ttSel(W,plan){ if(ttIs4(plan)) return ttK4Sel(W,plan); if(plan==="benim
 const ttCols=S=>S.reduce((a,s)=>a*s.length,1);
 const ttPct=v=>v>=0.1?"%"+Math.round(v*100):v>=0.001?"%"+(v*100).toFixed(1).replace(".",","):v>0?"1/"+Math.round(1/v).toLocaleString("tr-TR"):"%0";
 const TT_AD=["ev sahibi kazandı (1)","berabere (X)","deplasman kazandı (2)"];
+const ttLvOpen=new Set();
+function ttLvTeam(name,before,venue,lab){ let F=null; try{ F=teamForm(name,before,10,venue) }catch(e){} if(!F||!F.n) return `<div class="lv-tf"><b>${esc(ttTitle(name))}</b><span>${lab}: arşivde maç yok</span></div>`;
+  const f1=v=>(v/F.n).toLocaleString("tr-TR",{maximumFractionDigits:1}), fm=[...F.form].slice(0,10).map(c=>`<i class="f${c}">${c}</i>`).join("");
+  return `<div class="lv-tf"><b>${esc(ttTitle(name))}</b><span>${lab} son ${F.n} maç: ${F.w}G ${F.d}B ${F.l}M · attığı ${f1(F.gf)} / yediği ${f1(F.ga)} gol (maç başı)</span><span class="lv-fm">${fm}</span></div>` }
+function ttLvWhy(r,s,W,t){ let out=""; try{
+  const bf=ttWeekStart(W||{maclar:[]});
+  out+=`<div class="lv-tt">Takım analizi</div>`+ttLvTeam(t.ev,bf,"ev","İç sahada")+ttLvTeam(t.dep,bf,"dep","Deplasmanda");
+  try{ const H=h2h(t.ev,t.dep,bf); if(H&&H.length){ out+=`<div class="lv-tt">Aralarındaki son maçlar</div>`+H.map(h=>`<div class="lv-h2">${ttDMY(h.tarih)} · ${esc(ttTitle(h.ev))} <b>${h.o?h.o.h+"-"+h.o.a:"–"}</b> ${esc(ttTitle(h.dep))}</div>`).join("") } }catch(e){}
+  if(r){ out+=`<div class="lv-tt">Oran ve ihtimal analizi</div><div class="lv-tx">${esc(ttWhy(r,s))}</div>` }
+  else out+=`<div class="lv-tx">Bu maçın bülten oranı olmadığı için ihtimal analizi yok.</div>`;
+  const m=totoMatch(t); if(m) out+=` <button class="lnk" data-pred="${esc(m.id)}">Maç ayrıntısı</button>`;
+ }catch(e){ out="Analiz açılamadı." } return out }
 function ttWhy(r,s){ const A=r.A, pc=v=>"%"+Math.round(v*100), L=TOTO_LAB, out=[];
   if(!A) return "Bu maçın bülten oranı henüz yok, arşivde karşılaştırılacak veri olmadığı için tahmin yapılamaz; kupona KAPALI (1X2) girer. Oran gelince açıklama kendiliğinden dolar.";
   if(r.oR[0]||r.oR[2]) out.push(`Açılış oranı 1: ${r.oR[0]?fmt(r.oR[0]):"–"}, X: ${r.oR[1]?fmt(r.oR[1]):"–"}, 2: ${r.oR[2]?fmt(r.oR[2]):"–"}${A.po?` — bülten bu oranlarla 1'e ${pc(A.po[0])}, X'e ${pc(A.po[1])}, 2'ye ${pc(A.po[2])} şans veriyor`:""}.`);
@@ -10602,7 +10621,7 @@ function renderAyarlar(){
      link(SI.doc,"Sorumlu Oyun","",'data-legal="sorumlu"')+
      link(SI.doc,"Sorumluluk Reddi","",'data-legal="sorumluluk"'))}
    <div class="grpt">HAKKINDA</div>
-   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v246 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
+   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v247 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
    <div class="ay-end">GÜÇLÜ ANALİZ · 1 · X · 2</div>`;
   const O=$("ay-out");
   O.querySelectorAll("[data-sw]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.sw, on=b.getAttribute("aria-checked")!=="true"; b.setAttribute("aria-checked",on);
