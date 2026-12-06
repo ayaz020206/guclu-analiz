@@ -9005,8 +9005,7 @@ function ttKupKolHTML(x,res){ const N=v=>v.toLocaleString("tr-TR"), nPl=res.filt
   const dist=[0,1,2].map(j=>`<tr><th class="lb">${TOTO_LAB[j]}</th>${x.rows.map((r,q)=>`<td class="v${res[q]===j?" ok":""}">${N(K.filter(o=>o.k[q]===j).length)}</td>`).join("")}<td class="dg">—</td><td class="yg">—</td></tr>`).join("");
   return `<div class="h15 tk-kol"><div class="h15-bar">Kupondaki kolonlar · ${N(K.length)} kolon</div>
    <div class="h15-cnt">${nPl?`${nPl} maçın sonucu belli · kolonlar doğru sayısına göre sıralı`:"Maçlar oynanınca yeşil tuttu, kırmızı tutmadı gösterir"}</div>
-   ${ttKolCards("kup"+x.k,L,res,x.S,ttKcNames(x.W))}
-   <div class="h15-bar">Maç tercihi dağılımı</div><div class="h15-gw"><table class="h15-g h15-d"><tbody>${dist}</tbody></table></div></div>` }
+   ${ttKolCards("kup"+x.k,L,res,x.S,ttKcNames(x.W))}</div>` }
 function ttKupDetay(x){ const W=x.W, rows=x.rows, col=x.col||(ttIs4(x.open)?x.open:null), kno=(()=>{ let h=0; for(const c of (x.k+"|"+(x.at||""))) h=(h*31+c.charCodeAt(0))>>>0; return String(h).padStart(10,"0") })();
   const res=rows.map(r=>r.res?RES_I[r.res]:null), tips=x.S.map(s=>s.length===1?"B":s.length===2?"Ç":"K");
   let h=`<div class="ttdhd"><button type="button" class="ttdb" data-ttkd="" aria-label="Kuponlara dön">‹</button><div><b>KUPON DETAY</b><small>K. NO: ${kno}</small></div><span></span></div>
@@ -9022,7 +9021,7 @@ function ttKupDetay(x){ const W=x.W, rows=x.rows, col=x.col||(ttIs4(x.open)?x.op
     </tbody><tfoot><tr class="sm"><td colspan="4" class="hzl"><span>${x.kol?"En iyi kolonun doğru sayısı":"Toplam doğru tahmin"}</span></td><td colspan="3" class="g-e"><b>${x.played?x.hit:"–"}</b><small>/${x.played||15}</small></td></tr></tfoot></table></div>
    ${x.kol?ttKupKolHTML(x,res):""}
    <div class="tk-act">${x.open!=null?`<button class="tbtn primary" data-ttkop="${esc(x.id)}|${x.open}">Program ekranında aç</button>`:""}<button class="tbtn" data-ttshare="${esc(x.k)}">Sohbette paylaş</button>${x.kol?`<button class="tbtn" data-ttgcopy="${esc(x.id)}|${x.gar}">Kolonları kopyala</button><button class="tbtn tk-del" data-ttgdel="${esc(x.id)}|${x.gar}">Sil</button>`:`<button class="tbtn tk-del" data-ttkdel="${esc(x.id)}|${x.del}">Sil</button>`}</div>
-   <details class="nt-det ttperfd"><summary>Kupon performansı · kolon kolon doğru sayıları</summary>${ttPerfHTML(x)}</details>
+   
    <p class="tk-foot">Sarı kutu seçimin; yeşil çerçeve tuttu, kırmızı çerçeve gerçek sonucu gösterir (seçilmemiş). Bu sayfa kayıtlı kupon verisinden oluşturulur; resmî kupon görüntüsü değildir.</p>`;
   return h }
 // ================= SPOR TOTO · GARANTİLİ (KISALTILMIŞ) SİSTEM =================
@@ -10644,7 +10643,7 @@ function renderAyarlar(){
      link(SI.doc,"Sorumlu Oyun","",'data-legal="sorumlu"')+
      link(SI.doc,"Sorumluluk Reddi","",'data-legal="sorumluluk"'))}
    <div class="grpt">HAKKINDA</div>
-   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v248 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
+   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v249 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
    <div class="ay-end">GÜÇLÜ ANALİZ · 1 · X · 2</div>`;
   const O=$("ay-out");
   O.querySelectorAll("[data-sw]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.sw, on=b.getAttribute("aria-checked")!=="true"; b.setAttribute("aria-checked",on);
