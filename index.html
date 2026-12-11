@@ -7637,7 +7637,7 @@ let ttChat=(()=>{ try{ return JSON.parse(sessionStorage.getItem("tt_chat")||"[]"
 const ttChatSave=()=>{ try{ sessionStorage.setItem("tt_chat",JSON.stringify(ttChat.slice(-40))) }catch(e){} };
 const ttMd=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/^#+\s*(.+)$/gm,"<b>$1</b>").replace(/^\s*[-•]\s+/gm,"• ").replace(/\n/g,"<br>");
 const ttChatBubble=m=>`<div class="ttmsg ${m.role==="user"?"me":"ai"}">${m.role==="user"?esc(m.show||m.content).replace(/\n/g,"<br>"):ttMd(m.content)}${m.files&&m.files.length?`<small>📎 ${m.files.map(esc).join(", ")}</small>`:""}</div>`;
-let TOTO={weeks:{}}, totoLoaded=false, totoCur=null, totoTab="hafta", totoQ="", TTB=null, ttbBusy=false, ttbWait=[], totoAsk=null;
+let TOTO={weeks:{}}, totoLoaded=false, totoCur=null, totoPickT=null, totoTab="hafta", totoQ="", TTB=null, ttbBusy=false, ttbWait=[], totoAsk=null;
 let totoLoadP=null;
 // tek seferde tek yükleme: aynı anda iki yükleme TOTO'yu değiştirip ekrandaki butonları eski kayda bağlamasın
 async function loadToto(){ if(totoLoaded||!db) return; if(!totoLoadP) totoLoadP=loadToto0().finally(()=>{ totoLoadP=null }); return totoLoadP }
@@ -8255,10 +8255,15 @@ function renderCanli(){ const el=$("cl-out"); if(!el) return;
 // --- ekran ---
 let ttSysLoaded=false;
 function ttPushNav(){ const st={totoTab,ttKD,totoCur,ttPlan,ttCmp,y:window.scrollY}; navSub(()=>{ totoTab=st.totoTab; ttKD=st.ttKD; totoCur=st.totoCur; ttPlan=st.ttPlan; ttCmp=st.ttCmp; renderToto().then(()=>window.scrollTo(0,st.y)) }) }
+// v252: Program = henüz başlamamış (yeni) hafta; Sonuçlar/Kuponlarım = başlamış (devam eden) hafta. Kullanıcı elle hafta seçtiyse o sekmede seçimi korunur.
+function ttFutureW(W){ const k=ttKick(W); if(k) return k.getTime()>Date.now(); const d=W.bit||W.bas||W.tarih; return d?d>=isoD(new Date()):true }
+function ttDefWeek(tab,ids){ if(tab!=="hafta"&&tab!=="sonuc"&&tab!=="kuponlar") return null; const fut=[],old=[]; for(const i of ids) (ttFutureW(TOTO.weeks[i])?fut:old).push(i);
+  if(tab==="hafta"){ const dt=fut.filter(i=>{ const X=TOTO.weeks[i]; return ttKick(X)||X.bit||X.bas||X.tarih }), pk=dt.length?dt:fut; return pk.length?pk[pk.length-1]:(ids[0]||null) } return old.length?old[0]:(ids[0]||null) }
 async function renderToto(){
   if($("p-toto").hidden) return; if(!TT_LIB2_OBJ) setTimeout(ttLibInit,0); await loadToto(); totoFeedCheck(); glFetch(); espnFetch();
   if(!ttSysLoaded&&db){ ttSysLoaded=true; try{ const d=await db.doc("settings/sistem").get(); const v=d.exists&&+d.data().ttBedel; if(v>0) ttBedel=String(v) }catch(e){} } const el=$("toto-out");
   const ids=Object.keys(TOTO.weeks).sort((a,b)=>(TOTO.weeks[b].tarih||"").localeCompare(TOTO.weeks[a].tarih||"")); if(totoCur&&!TOTO.weeks[totoCur]) totoCur=null; if(!totoCur&&ids.length) totoCur=ids[0];
+  if(!(totoPickT===totoTab&&totoCur&&TOTO.weeks[totoCur])){ const dw=ttDefWeek(totoTab,ids); if(dw) totoCur=dw }
   const W=totoCur?TOTO.weeks[totoCur]:null; if(W&&W.maclar&&totoRelink(W)) saveToto(false);
   let h="";
   const NOTE=`<p class="sfoot" style="margin:0 4px">BANKO, ÇİFTE ve KAPALI garanti değildir; modelin veri üzerinden yaptığı risk sınıflandırmasıdır.</p>`;
@@ -9553,7 +9558,7 @@ window.addEventListener("error",e=>{ if(!$("p-toto").hidden||!$("p-loto").hidden
 window.addEventListener("unhandledrejection",e=>{ if(!$("p-toto").hidden||!$("p-loto").hidden) ttErr(e.reason) });
 ttDelegate();
 function ttBind(){ const el=$("toto-out");
-  el.querySelectorAll("[data-ttw]").forEach(b=>b.addEventListener("click",()=>{ totoCur=b.dataset.ttw; renderToto() }));
+  el.querySelectorAll("[data-ttw]").forEach(b=>b.addEventListener("click",()=>{ totoCur=b.dataset.ttw; totoPickT=totoTab; renderToto() }));
   const nw=el.querySelector("[data-ttnew]"); if(nw) nw.addEventListener("click",()=>{ const id="e_"+isoD(new Date())+"_"+Date.now().toString(36).slice(-4); TOTO.weeks[id]={hafta:null,name:"SPOR TOTO "+new Date().toLocaleDateString("tr-TR")+" (elle)",tarih:isoD(new Date()),maclar:[],src:[{name:"elle",at:new Date().toISOString()}],st:"ok",at:new Date().toISOString()}; totoCur=id; renderToto() });
   const ms=$("tt-mysave"); if(ms) ms.addEventListener("click",async()=>{ const Wc=TOTO.weeks[totoCur]; if(!Wc) return; const S=ttSel(Wc,"benim"); if(!S.some(s=>s.length)){ toast("Önce kutulara dokunarak seçim yap"); return } if(S.some(s=>!s.length)){ toast("Her maçta en az bir kutu seç"); return }
     Wc.saved=(Wc.saved||[]).concat([{ad:"Kuponum "+((Wc.saved||[]).length+1),sel:Wc.my.slice(),at:new Date().toISOString()}]); await saveToto("Kupon kaydedildi — Kuponlarım sekmesinde"); renderToto() });
@@ -9672,7 +9677,7 @@ function totoBind(W0){ const el=$("toto-out");
   // butonlar her zaman GÜNCEL hafta kaydına yazar (eski kopyaya değil)
   const W=new Proxy({},{get:(_,k)=>(TOTO.weeks[totoCur]||W0||{})[k],set:(_,k,v)=>{ (TOTO.weeks[totoCur]||W0)[k]=v; return true },has:(_,k)=>k in (TOTO.weeks[totoCur]||W0||{})});
   el.querySelectorAll("[data-tt]").forEach(b=>b.addEventListener("click",()=>{ if(totoTab!==b.dataset.tt||ttKD){ ttPushNav() } totoTab=b.dataset.tt; if(b.dataset.ttkreset) ttKD=null; renderToto() }));
-  const wk=$("tt-week"); if(wk) wk.addEventListener("change",()=>{ totoCur=wk.value; renderToto() });
+  const wk=$("tt-week"); if(wk) wk.addEventListener("change",()=>{ totoCur=wk.value; totoPickT=totoTab; renderToto() });
   const nw=$("tt-new"); if(nw) nw.addEventListener("click",()=>{ const id="e_"+isoD(new Date())+"_"+Date.now().toString(36).slice(-4); TOTO.weeks[id]={hafta:null,name:"SPOR TOTO "+new Date().toLocaleDateString("tr-TR")+" (elle)",tarih:isoD(new Date()),maclar:[],src:[{name:"elle",at:new Date().toISOString()}],st:"ok",at:new Date().toISOString()}; totoCur=id; renderToto() });
   el.querySelectorAll("[data-sc]").forEach(b=>b.addEventListener("click",()=>{ W.sc=b.dataset.sc; renderToto() }));
   const ap=$("tt-approve"); if(ap) ap.addEventListener("click",async()=>{ ap.disabled=true; const id=totoCur, Wc=TOTO.weeks[id]; if(!Wc){ renderToto(); return } Wc.st="ok"; Wc.okAt=new Date().toISOString(); await saveToto("Liste onaylandı"); renderToto() });
@@ -10641,7 +10646,7 @@ function renderAyarlar(){
      link(SI.doc,"Sorumlu Oyun","",'data-legal="sorumlu"')+
      link(SI.doc,"Sorumluluk Reddi","",'data-legal="sorumluluk"'))}
    <div class="grpt">HAKKINDA</div>
-   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v251 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
+   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v252 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
    <div class="ay-end">GÜÇLÜ ANALİZ · 1 · X · 2</div>`;
   const O=$("ay-out");
   O.querySelectorAll("[data-sw]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.sw, on=b.getAttribute("aria-checked")!=="true"; b.setAttribute("aria-checked",on);
