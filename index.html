@@ -8286,9 +8286,10 @@ function renderCanli(){ const el=$("cl-out"); if(!el) return;
 let ttSysLoaded=false;
 function ttPushNav(){ const st={totoTab,ttKD,totoCur,ttPlan,ttCmp,y:window.scrollY}; navSub(()=>{ totoTab=st.totoTab; ttKD=st.ttKD; totoCur=st.totoCur; ttPlan=st.ttPlan; ttCmp=st.ttCmp; renderToto().then(()=>window.scrollTo(0,st.y)) }) }
 // v252: Program = henüz başlamamış (yeni) hafta; Sonuçlar/Kuponlarım = başlamış (devam eden) hafta. Kullanıcı elle hafta seçtiyse o sekmede seçimi korunur.
+function ttWKey(W){ let d=W.bas||W.tarih||""; for(const t of (W.maclar||[])) if(t.tarih&&(!d||t.tarih<d)) d=t.tarih; return String(d||"") }
 function ttFutureW(W){ const k=ttKick(W); if(k) return k.getTime()>Date.now(); const d=W.bit||W.bas||W.tarih; return d?d>=isoD(new Date()):true }
 function ttDefWeek(tab,ids){ if(tab!=="hafta"&&tab!=="sonuc"&&tab!=="kuponlar") return null; const fut=[],old=[]; for(const i of ids) (ttFutureW(TOTO.weeks[i])?fut:old).push(i);
-  if(tab==="hafta"){ const dt=fut.filter(i=>{ const X=TOTO.weeks[i]; return ttKick(X)||X.bit||X.bas||X.tarih }), pk=dt.length?dt:fut; return pk.length?pk[pk.length-1]:(ids[0]||null) } return old.length?old[0]:(ids[0]||null) }
+  if(tab==="hafta"){ const dt=fut.filter(i=>{ const X=TOTO.weeks[i]; return ttKick(X)||X.bit||X.bas||X.tarih }), pk=dt.length?dt:fut; if(pk.length) return pk[pk.length-1]; return ids.slice().sort((x,y)=>ttWKey(TOTO.weeks[y]).localeCompare(ttWKey(TOTO.weeks[x]))||((TOTO.weeks[y].hafta||0)-(TOTO.weeks[x].hafta||0)))[0]||ids[0]||null } if(!old.length) return ids[0]||null; return old.slice().sort((x,y)=>ttWKey(TOTO.weeks[y]).localeCompare(ttWKey(TOTO.weeks[x]))||((TOTO.weeks[y].hafta||0)-(TOTO.weeks[x].hafta||0)))[0] }
 async function renderToto(){
   if($("p-toto").hidden) return; if(!TT_LIB2_OBJ) setTimeout(ttLibInit,0); await loadToto(); totoFeedCheck(); glFetch(); espnFetch();
   if(!ttSysLoaded&&db){ ttSysLoaded=true; try{ const d=await db.doc("settings/sistem").get(); const v=d.exists&&+d.data().ttBedel; if(v>0) ttBedel=String(v) }catch(e){} } const el=$("toto-out");
@@ -10676,7 +10677,7 @@ function renderAyarlar(){
      link(SI.doc,"Sorumlu Oyun","",'data-legal="sorumlu"')+
      link(SI.doc,"Sorumluluk Reddi","",'data-legal="sorumluluk"'))}
    <div class="grpt">HAKKINDA</div>
-   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v253 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
+   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v257 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
    <div class="ay-end">GÜÇLÜ ANALİZ · 1 · X · 2</div>`;
   const O=$("ay-out");
   O.querySelectorAll("[data-sw]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.sw, on=b.getAttribute("aria-checked")!=="true"; b.setAttribute("aria-checked",on);
