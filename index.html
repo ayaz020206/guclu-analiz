@@ -3800,7 +3800,7 @@ d.addEventListener("click",rm);setTimeout(rm,1400)})()</script>
   </div>
   <div class="card"><h2>Yüklü bültenler</h2><div id="proglist" style="display:grid;gap:6px"></div></div>
   <div id="storage"></div><div id="oddaudit"></div>
-  <div class="card"><h2>Yedek</h2><p class="note" style="margin-top:0">Tüm maçları, oranları ve skorları tek dosya olarak indir.</p><button class="tbtn" id="backup">Yedeği indir (.json)</button><div id="backupmsg" class="note" style="margin-top:6px"></div></div>
+  <div class="card"><h2>Yedek</h2><p class="note" style="margin-top:0">Sitedeki her şey tek dosyada: İddaa (bülten, oranlar, skorlar, kuponlar), Spor Toto, Sayısal Oyunlar, ayarlar ve bu cihazdaki tercihler.</p><button class="tbtn" id="backup">Tam yedeği indir (.json)</button><div id="backupmsg" class="note" style="margin-top:6px"></div></div>
 </section>
 
 <button class="cbar" id="cbar" hidden><span id="cbar-txt"></span><span>Kuponu aç ›</span></button>
@@ -10677,7 +10677,7 @@ function renderAyarlar(){
      link(SI.doc,"Sorumlu Oyun","",'data-legal="sorumlu"')+
      link(SI.doc,"Sorumluluk Reddi","",'data-legal="sorumluluk"'))}
    <div class="grpt">HAKKINDA</div>
-   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v257 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
+   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v258 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
    <div class="ay-end">GÜÇLÜ ANALİZ · 1 · X · 2</div>`;
   const O=$("ay-out");
   O.querySelectorAll("[data-sw]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.sw, on=b.getAttribute("aria-checked")!=="true"; b.setAttribute("aria-checked",on);
@@ -11153,9 +11153,21 @@ $("proglist").addEventListener("click",async e=>{
 
 $("backup").addEventListener("click",async()=>{
   const msg=$("backupmsg"); if(!downloads){msg.textContent="Bu görünümde dosya indirme kullanılamıyor.";return}
-  try{await downloads.save({filename:"guclu-analiz-yedek-"+new Date().toISOString().slice(0,10)+".json",data:JSON.stringify({programs,results,coupons})});msg.textContent="Yedek indirildi.";
+  msg.textContent="Tam yedek hazırlanıyor… (biraz sürebilir)";
+  try{
+    const cols=["programs","results","coupons","toto","lotto","lotokup","settings","canli"].concat(IS_ADMIN?["public","members","uyeno"]:[]);
+    const out={format:"guclu-analiz-tam-yedek",v:2,at:new Date().toISOString(),admin:!!IS_ADMIN,collections:{},localStorage:{},notlar:[]};
+    for(const c of cols){ try{ const q=await colRef(c).get(); const m={}; q.docs.forEach(d=>{ m[d.id]=dec(d) }); if(Object.keys(m).length||BACKUP_COLS.indexOf(c)>=0) out.collections[c]=m }catch(e){ out.notlar.push(c+": okunamadı ("+(e.code||e.message||"hata")+")") } }
+    // bu cihazdaki tüm ayarlar (tema, Spor Toto/Sayısal seçimleri, vb.)
+    try{ for(let k=0;k<localStorage.length;k++){ const key=localStorage.key(k); const v=localStorage.getItem(key); if(v!=null&&v.length<2000000) out.localStorage[key]=v } }catch(e){}
+    // bellekteki canlı veriler (kayıtlı olmayanlar dahil)
+    try{ out.bellek={programs,results,coupons,toto:(typeof TOTO!=="undefined"?TOTO:null),lk:(typeof LK!=="undefined"?LK:null)} }catch(e){}
+    const name="guclu-analiz-TAM-yedek-"+new Date().toISOString().slice(0,10)+".json";
+    await downloads.save({filename:name,data:JSON.stringify(out)});
+    const sayi=Object.entries(out.collections).map(([c,m])=>c+" "+Object.keys(m).length).join(" · ");
+    msg.textContent="Tam yedek indirildi: "+sayi+(out.notlar.length?" | "+out.notlar.join("; "):"");
     profile.lastBackup=new Date().toISOString(); try{await db.doc("settings/profile").set(Object.assign({},profile))}catch(e){} renderHomeCards()}
-  catch(e){msg.textContent=e.code==="declined"?"İndirme iptal edildi.":"İndirilemedi ("+(e.code||"hata")+")."}
+  catch(e){msg.textContent=e.code==="declined"?"İndirme iptal edildi.":"İndirilemedi ("+(e.code||e.message||"hata")+")."}
 });
 
 // v241: Spor Toto hafta tarihlerini elle düzelt (yönetici) — kaydedince eşleşmeyen maçlar yeniden denenir
