@@ -10677,7 +10677,7 @@ function renderAyarlar(){
      link(SI.doc,"Sorumlu Oyun","",'data-legal="sorumlu"')+
      link(SI.doc,"Sorumluluk Reddi","",'data-legal="sorumluluk"'))}
    <div class="grpt">HAKKINDA</div>
-   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v261 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
+   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v262 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
    <div class="ay-end">GÜÇLÜ ANALİZ · 1 · X · 2</div>`;
   const O=$("ay-out");
   O.querySelectorAll("[data-sw]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.sw, on=b.getAttribute("aria-checked")!=="true"; b.setAttribute("aria-checked",on);
@@ -11153,10 +11153,10 @@ $("proglist").addEventListener("click",async e=>{
 
 $("backup").addEventListener("click",async()=>{
   const msg0=$("backupmsg"), say=t=>{ try{ if(msg0) msg0.textContent=t }catch(e){} try{ toast(t) }catch(e){} }, msg={set textContent(t){ say(t) }}; if(!downloads){msg.textContent="Bu görünümde dosya indirme kullanılamıyor.";return}
-  msg.textContent="Tam yedek hazırlanıyor… (biraz sürebilir)";
+  const ISADM=!!(window.GA_SITE&&window.GA_SITE.admin); msg.textContent="Tam yedek hazırlanıyor… (biraz sürebilir)";
   try{
-    const cols=["programs","results","coupons","toto","lotto","lotokup","settings","canli"].concat(IS_ADMIN?["public","members","uyeno"]:[]);
-    const out={format:"guclu-analiz-tam-yedek",v:2,at:new Date().toISOString(),admin:!!IS_ADMIN,collections:{},localStorage:{},notlar:[]};
+    const cols=["programs","results","coupons","toto","lotto","lotokup","settings","canli"].concat(ISADM?["public","members","uyeno"]:[]);
+    const out={format:"guclu-analiz-tam-yedek",v:2,at:new Date().toISOString(),admin:!!ISADM,collections:{},localStorage:{},notlar:[]};
     for(const c of cols){ msg.textContent="Yedek hazırlanıyor: "+c+"…"; try{ const q=await Promise.race([db.collection(c).get(),new Promise((_,rj)=>setTimeout(()=>rj(new Error("zaman aşımı")),25000))]); const m={}; q.docs.forEach(d=>{ m[d.id]=d.data() }); if(Object.keys(m).length||["toto","lotokup","programs","results","coupons"].indexOf(c)>=0) out.collections[c]=m }catch(e){ out.notlar.push(c+": okunamadı ("+(e.code||e.message||"hata")+")") } }
     // bu cihazdaki tüm ayarlar (tema, Spor Toto/Sayısal seçimleri, vb.)
     try{ for(let k=0;k<localStorage.length;k++){ const key=localStorage.key(k); const v=localStorage.getItem(key); if(v!=null&&v.length<2000000) out.localStorage[key]=v } }catch(e){}
