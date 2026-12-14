@@ -389,7 +389,7 @@ var db={
       get:function(){ return colRef(col).get().then(function(qs){var docs=qs.docs.map(function(d){return mkSnap(d.id,dec(d))}).filter(function(d){ return IS_ADMIN||col!=="coupons"||uyeKupon(d.data()) }); return {docs:docs,size:docs.length,empty:!docs.length}}) }
     }}
 };
-var downloads={save:function(o){var b=o.data instanceof Blob?o.data:new Blob([o.data],{type:o.mimeType||"text/plain;charset=utf-8"});var u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=o.filename||"dosya";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},4000);return Promise.resolve(true)}};
+var downloads={save:function(o){var b=o.data instanceof Blob?o.data:new Blob([o.data],{type:o.mimeType||"text/plain;charset=utf-8"});var u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=o.filename||"dosya";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},90000);return Promise.resolve(true)}};
 var user={isOwner:function(){return Promise.resolve(IS_ADMIN)},me:function(){return Promise.resolve(U?{id:U.uid,name:(MEMBER&&MEMBER.ad)||U.email,email:U.email}:null)}};
 var readyRes, ready=new Promise(function(r){readyRes=r});
 window.claude={use:function(n){return ready.then(function(){ return n==="db"?db:n==="downloads"?downloads:n==="user"?user:null })}};
@@ -10677,7 +10677,7 @@ function renderAyarlar(){
      link(SI.doc,"Sorumlu Oyun","",'data-legal="sorumlu"')+
      link(SI.doc,"Sorumluluk Reddi","",'data-legal="sorumluluk"'))}
    <div class="grpt">HAKKINDA</div>
-   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v258 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
+   <div class="slist">${row(SI.info,"Güçlü Analiz",`Sürüm ${APP_VER} · yapı v259 · açılış oranı analizi`,"")}${link(SI.reset,"Varsayılan ayarlara dön","Görünüm, ana sayfa, favori, tahmin ve alarm ayarları ilk haline döner",'id="ay-reset"')}</div>
    <div class="ay-end">GÜÇLÜ ANALİZ · 1 · X · 2</div>`;
   const O=$("ay-out");
   O.querySelectorAll("[data-sw]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.sw, on=b.getAttribute("aria-checked")!=="true"; b.setAttribute("aria-checked",on);
@@ -11157,13 +11157,11 @@ $("backup").addEventListener("click",async()=>{
   try{
     const cols=["programs","results","coupons","toto","lotto","lotokup","settings","canli"].concat(IS_ADMIN?["public","members","uyeno"]:[]);
     const out={format:"guclu-analiz-tam-yedek",v:2,at:new Date().toISOString(),admin:!!IS_ADMIN,collections:{},localStorage:{},notlar:[]};
-    for(const c of cols){ try{ const q=await colRef(c).get(); const m={}; q.docs.forEach(d=>{ m[d.id]=dec(d) }); if(Object.keys(m).length||BACKUP_COLS.indexOf(c)>=0) out.collections[c]=m }catch(e){ out.notlar.push(c+": okunamadı ("+(e.code||e.message||"hata")+")") } }
+    for(const c of cols){ msg.textContent="Yedek hazırlanıyor: "+c+"…"; try{ const q=await Promise.race([colRef(c).get(),new Promise((_,rj)=>setTimeout(()=>rj(new Error("zaman aşımı")),25000))]); const m={}; q.docs.forEach(d=>{ m[d.id]=dec(d) }); if(Object.keys(m).length||BACKUP_COLS.indexOf(c)>=0) out.collections[c]=m }catch(e){ out.notlar.push(c+": okunamadı ("+(e.code||e.message||"hata")+")") } }
     // bu cihazdaki tüm ayarlar (tema, Spor Toto/Sayısal seçimleri, vb.)
     try{ for(let k=0;k<localStorage.length;k++){ const key=localStorage.key(k); const v=localStorage.getItem(key); if(v!=null&&v.length<2000000) out.localStorage[key]=v } }catch(e){}
-    // bellekteki canlı veriler (kayıtlı olmayanlar dahil)
-    try{ out.bellek={programs,results,coupons,toto:(typeof TOTO!=="undefined"?TOTO:null),lk:(typeof LK!=="undefined"?LK:null)} }catch(e){}
     const name="guclu-analiz-TAM-yedek-"+new Date().toISOString().slice(0,10)+".json";
-    await downloads.save({filename:name,data:JSON.stringify(out)});
+    msg.textContent="Dosya hazırlanıyor…"; let txt; try{ txt=JSON.stringify(out) }catch(e){ throw new Error("dosya oluşturulamadı: "+e.message) } await downloads.save({filename:name,data:txt});
     const sayi=Object.entries(out.collections).map(([c,m])=>c+" "+Object.keys(m).length).join(" · ");
     msg.textContent="Tam yedek indirildi: "+sayi+(out.notlar.length?" | "+out.notlar.join("; "):"");
     profile.lastBackup=new Date().toISOString(); try{await db.doc("settings/profile").set(Object.assign({},profile))}catch(e){} renderHomeCards()}
